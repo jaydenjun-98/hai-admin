@@ -77,7 +77,7 @@ input[type=color]{padding:2px;height:36px}
 <nav id="nav" style="display:flex;gap:6px;flex-wrap:wrap;padding:12px 20px 0">
   <button class="tab on" data-sec="shop">🛍 상점</button><button class="tab" data-sec="titles">🏅 칭호</button><button class="tab" data-sec="notices">📢 새 소식</button>
   <button class="tab" data-sec="coupons">🎫 쿠폰</button><button class="tab" data-sec="events">🎉 이벤트</button><button class="tab" data-sec="words">🔤 끝말 단어</button>
-  <button class="tab" data-sec="liar">🕵️ 라이어</button><button class="tab" data-sec="attend">📅 출석 선물</button><button class="tab" data-sec="merchant">🦝 수상한 상인</button><button class="tab" data-sec="kuji">🎟 쿠지</button><button class="tab" data-sec="users">👀 친구들 현황</button>
+  <button class="tab" data-sec="liar">🕵️ 라이어</button><button class="tab" data-sec="attend">📅 출석 선물</button><button class="tab" data-sec="merchant">🦝 수상한 상인</button><button class="tab" data-sec="kuji">🎟 쿠지</button><button class="tab" data-sec="users">👀 친구들 현황</button><button class="tab" data-sec="feedback">💬 의견함<span id="fbBadge"></span></button>
 </nav>
 <main id="shopMain">
   <section class="card">
@@ -191,8 +191,8 @@ function say(t, ok) { $("msg").textContent = t; $("msg").style.color = ok ? "#2f
     await loadScript(fb + "firebase-auth-compat.js");
     await loadScript(fb + "firebase-firestore-compat.js");
     for (const f of ["sprites.js", "item-art.js", "items.js", "room-art.js", "data/liar.js"]) await loadScript(GAME_URL + "js/" + f);
-    // 선물 · 상인 · 발굴 옷 · ✈️ 여행 기념품도 보이게 (못 받아도 괜찮아요)
-    for (const f of ["nail-art.js", "gen2.js", "gameseeds.js", "faideco.js", "yard.js", "merchant.js", "merchant-items.js", "merchant-req.js", "kuji.js", "travel-art.js", "xmas.js", "xmas2.js", "veteran.js", "bond.js"]) { try { await loadScript(GAME_URL + "js/" + f); } catch (e) { /* 괜찮아요 */ } }
+    // 선물 · 상인 · 발굴 옷 · ✈️ 여행 기념품 · ⛸ 스케이트 세트도 보이게 (못 받아도 괜찮아요)
+    for (const f of ["nail-art.js", "gen2.js", "gameseeds.js", "faideco.js", "yard.js", "merchant.js", "merchant-items.js", "merchant-req.js", "kuji.js", "travel-art.js", "xmas.js", "xmas2.js", "veteran.js", "bond.js", "nagne.js", "skate.js"]) { try { await loadScript(GAME_URL + "js/" + f); } catch (e) { /* 괜찮아요 */ } }
   } catch (e) { $("empty").textContent = "필요한 파일을 못 받았어요: " + e.message; return; }
   firebase.initializeApp(firebaseConfig);
   auth = firebase.auth(); db = firebase.firestore();
@@ -211,6 +211,7 @@ async function afterLogin() {
     : '<span class="badge warn">⚠ ' + (user.email || "") + ' · 아직 관리자 아님</span>';
   $("setup").style.display = isAdmin ? "none" : "block";
   $("rulesText").textContent = rulesFor(user.uid);
+  if (isAdmin) try { const f = await db.collection("feedback").where("status", "==", "new").get(); $("fbBadge").textContent = f.size ? " " + f.size : ""; } catch (e) { /* 규칙 아직 없으면 조용히 */ }
 }
 function doLogin() { auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch((e) => alert("로그인 실패: " + e.code)); }
 function rulesFor(uid) {
@@ -218,7 +219,9 @@ function rulesFor(uid) {
     "    match /shopItems/{id} {\n      allow read: if true;\n      allow write: if request.auth != null && request.auth.uid == \"" + uid + "\";\n    }\n" +
     "    match /shopOverrides/{id} {\n      allow read: if true;\n      allow write: if request.auth != null && request.auth.uid == \"" + uid + "\";\n    }\n" +
     "    // 🏅 칭호 · 📢 소식 · 🎫 쿠폰 · 🎉 이벤트 · 🔤 단어 · 🕵️ 라이어 · 📅 출석 (누구나 읽기 · 관리자만 쓰기)\n" +
-    "    match /{c}/{id} {\n      allow read: if c in ['titleRules','notices','coupons','events','wordDict','liarTopics','attendConfig','merchantConfig'];\n      allow write: if c in ['titleRules','notices','coupons','events','wordDict','liarTopics','attendConfig','merchantConfig'] && request.auth != null && request.auth.uid == \"" + uid + "\";\n    }";
+    "    match /{c}/{id} {\n      allow read: if c in ['titleRules','notices','coupons','events','wordDict','liarTopics','attendConfig','merchantConfig'];\n      allow write: if c in ['titleRules','notices','coupons','events','wordDict','liarTopics','attendConfig','merchantConfig'] && request.auth != null && request.auth.uid == \"" + uid + "\";\n    }" +
+    "\n    // 💬 의견함: 로그인한 사람은 보내고 · 자기 것만 보고 · 관리자만 답장 · 지우기\n" +
+    "    match /feedback/{id} {\n      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid\n        && request.resource.data.text is string && request.resource.data.text.size() <= 300;\n      allow read: if request.auth != null && (resource.data.uid == request.auth.uid || request.auth.uid == \"" + uid + "\");\n      allow update, delete: if request.auth != null && request.auth.uid == \"" + uid + "\";\n    }\n";
 }
 $("copyRules").onclick = () => navigator.clipboard.writeText($("rulesText").textContent).then(() => alert("복사했어요!"));
 
@@ -263,7 +266,7 @@ document.querySelectorAll(".tab").forEach((b) => (b.onclick = () => {
 }));
 $("search").oninput = renderList;
 const isWearSlot = (slot) => !!(SLOTS[slot] && SLOTS[slot].wear);
-function baseItems() { return (typeof ITEMS !== "undefined" ? ITEMS : []).filter((it) => !it.custom && it.slot !== "consumable" && (it.price > 0 || it.travel || it.xmas || (isWearSlot(it.slot) && typeof ITEM_SPRITES !== "undefined" && ITEM_SPRITES[it.id]))); }
+function baseItems() { return (typeof ITEMS !== "undefined" ? ITEMS : []).filter((it) => !it.custom && it.slot !== "consumable" && (it.price > 0 || it.travel || it.xmas || it.skate || (isWearSlot(it.slot) && typeof ITEM_SPRITES !== "undefined" && ITEM_SPRITES[it.id]))); }
 function origSpr(id) { const sp = typeof ITEM_SPRITES !== "undefined" && ITEM_SPRITES[id]; return sp ? { x: sp.x || 0, y: sp.y || 0, img: sp.img || (sp.frames && sp.frames[0].img) } : null; }
 function renderList() {
   const q = $("search").value.trim();
@@ -281,7 +284,7 @@ function renderList() {
     const st = r.kind === "custom" ? (d.hidden ? '<span class="st s-off">숨김</span>' : d.releaseAt > Date.now() ? '<span class="st s-ovr">🗓 ' + fmtRelease(d.releaseAt) + ' 공개</span>' : '<span class="st s-on">판매 중</span>') : (o ? '<span class="st s-ovr">수정됨</span>' : "");
     const g = (d.gen || 1) > 1 ? " · " + d.gen + "대부터" : "";
     return '<div class="row' + (sel && sel.id === r.id ? " sel" : "") + '" data-i="' + i + '"><canvas width="40" height="40"></canvas><div class="meta"><b>' + (d.name || "(이름 없음)") +
-      "</b><small>" + (r.kind === "base" && r.d.xmas ? "🎄 어드벤트 선물 · " : r.kind === "base" && r.d.travel ? "✈️ 여행 기념품" + (typeof TRV_SOUV_BY !== "undefined" && TRV_SOUV_BY[r.id] ? " (여행에서 " + TRV_SOUV_BY[r.id].price + "코인)" : " (선물 전용)") + " · " : r.kind === "base" && !(r.d.price > 0) ? "🎁 선물·상인 · " : "") + "💰" + (d.price || 0) + " · 📏" + HEIGHT_STEPS[d.level || 1] + "cm" + g + (d.hidden && r.kind === "base" ? " · 숨김" : "") + "</small></div>" + st + "</div>";
+      "</b><small>" + (r.kind === "base" && r.d.skate ? "⛸ 스케이트장 상점 · " : r.kind === "base" && r.d.xmas ? "🎄 어드벤트 선물 · " : r.kind === "base" && r.d.nagne ? "🧳 나그네에게서 · " : r.kind === "base" && r.d.travel ? "✈️ 여행 기념품" + (typeof TRV_SOUV_BY !== "undefined" && TRV_SOUV_BY[r.id] ? " (여행에서 " + TRV_SOUV_BY[r.id].price + "코인)" : " (선물 전용)") + " · " : r.kind === "base" && !(r.d.price > 0) ? "🎁 선물·상인 · " : "") + "💰" + (d.price || 0) + " · 📏" + HEIGHT_STEPS[d.level || 1] + "cm" + g + (d.hidden && r.kind === "base" ? " · 숨김" : "") + "</small></div>" + st + "</div>";
   }).join("") || '<div class="note">아직 없어요</div>';
   [...$("list").children].forEach((el) => {
     const r = rows[+el.dataset.i]; if (!r) return;
@@ -516,7 +519,7 @@ const STATS = {
   play_anchovy: "멸치잡기 · 플레이 횟수", play_beat: "쑥쑥비트 · 플레이 횟수", play_growrun: "쑥쑥런 · 플레이 횟수", play_stairs: "쑥쑥계단 · 플레이 횟수", play_word: "끝말잇기(하이랑) · 플레이 횟수",
   height: "하이 · 키 (cm)", gen: "하이 · 세대", attend: "하이 · 출석 일수", secrets: "하이 · 찾은 비밀 수", dex: "하이 · 바다 도감 종류",
   friends: "친구 · 친구 수", visits: "친구 · 친구 집 놀러 간 횟수", giftsSent: "친구 · 선물 보낸 횟수", shoutsUsed: "친구 · 확성기 쓴 횟수",
-  ev_snack: "돌보기 · 간식 준 횟수", ev_pet: "돌보기 · 쓰다듬은 횟수", ev_exercise: "돌보기 · 체조 횟수", ev_harvest: "돌보기 · 화단 수확 횟수", ev_highfive: "돌보기 · 하이파이브 횟수", digs: "마당 · 땅 판 횟수", digDex: "마당 · 발굴 도감 종류", merchantTrades: "마당 · 상인과 거래한 횟수", bugs: "방 · 바퀴벌레 쫓은 횟수", yardEvents: "마당 · 이벤트 성공 횟수", snowman: "마당 · 눈사람 만든 횟수", moonRabbit: "마당 · 달토끼 만난 횟수", flowersSent: "광장 · 꽃 선물한 횟수", dances: "광장 · 춤춘 횟수", groupDance: "광장 · 떼춤 성공 횟수", plazaYoga: "광장 · 아침 요가 참여 횟수", plazaParty: "광장 · 저녁 댄스파티 참여 횟수", plazaFire: "광장 · 불꽃놀이 참여 횟수", omokWins: "광장 · 오목 이긴 횟수", bingoWins: "광장 · 빙고 1등 횟수", bingoPlays: "광장 · 빙고 참가 횟수", eggs: "마당 · 주운 달걀 수", cloudDex: "옥상 · 구름 도감 종류", starDex: "옥상 · 별자리 도감 종류", laundry: "옥상 · 빨래 말린 횟수", lessons: "학원 · 수업 들은 횟수", memos: "친구 · 다락방 메모 붙인 횟수", kuji: "광장 · 쿠지 뽑은 횟수", eggDex: "마당 · 달걀 도감 종류", gacha: "광장 · 캡슐 뽑기 횟수", figures: "광장 · 모은 피규어 종류", jobs: "알바 · 전체 알바 횟수", job_cafe: "알바 · 카페 알바 횟수", job_flower: "알바 · 꽃집 알바 횟수", job_post: "알바 · 우체국 알바 횟수",
+  ev_snack: "돌보기 · 간식 준 횟수", ev_pet: "돌보기 · 쓰다듬은 횟수", ev_exercise: "돌보기 · 체조 횟수", ev_harvest: "돌보기 · 화단 수확 횟수", ev_highfive: "돌보기 · 하이파이브 횟수", digs: "마당 · 땅 판 횟수", digDex: "마당 · 발굴 도감 종류", merchantTrades: "마당 · 상인과 거래한 횟수", bugs: "방 · 바퀴벌레 쫓은 횟수", yardEvents: "마당 · 이벤트 성공 횟수", snowman: "마당 · 눈사람 만든 횟수", moonRabbit: "마당 · 달토끼 만난 횟수", flowersSent: "광장 · 꽃 선물한 횟수", dances: "광장 · 춤춘 횟수", groupDance: "광장 · 떼춤 성공 횟수", plazaYoga: "광장 · 아침 요가 참여 횟수", plazaParty: "광장 · 저녁 댄스파티 참여 횟수", plazaFire: "광장 · 불꽃놀이 참여 횟수", omokWins: "광장 · 오목 이긴 횟수", bingoWins: "광장 · 빙고 1등 횟수", bingoPlays: "광장 · 빙고 참가 횟수", eggs: "마당 · 주운 달걀 수", cloudDex: "옥상 · 구름 도감 종류", starDex: "옥상 · 별자리 도감 종류", laundry: "옥상 · 빨래 말린 횟수", lessons: "학원 · 수업 들은 횟수", memos: "친구 · 다락방 메모 붙인 횟수", kuji: "광장 · 쿠지 뽑은 횟수", skateLaps: "스케이트장 · 돈 바퀴 수", skateGroup: "스케이트장 · 떼 스케이트 성공", skateSnacks: "스케이트장 · 간식 먹은 횟수", eggDex: "마당 · 달걀 도감 종류", gacha: "광장 · 캡슐 뽑기 횟수", figures: "광장 · 모은 피규어 종류", jobs: "알바 · 전체 알바 횟수", job_cafe: "알바 · 카페 알바 횟수", job_flower: "알바 · 꽃집 알바 횟수", job_post: "알바 · 우체국 알바 횟수",
 };
 const DAY = 86400000;
 const toDate = (ms) => (ms ? new Date(ms - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) : "");
@@ -557,6 +560,7 @@ async function openSec() {
   if (sec === "words" || sec === "attend" || sec === "merchant") return openSingle();
   if (sec === "users") return openUsers();
   if (sec === "kuji") return openKuji();
+  if (sec === "feedback") return openFeedback();
   const S = SECS[sec];
   $("opsTitle").textContent = S.name; $("opsHelp").textContent = S.help;
   try { const s = await db.collection(S.coll).get(); opsData = {}; s.docs.forEach((d) => { opsData[d.id] = d.data(); }); } catch (e) { om("못 불러왔어요 (규칙을 확인해 주세요)"); }
@@ -570,10 +574,11 @@ const BASE_TITLES = [
   ["🪜 쑥쑥계단", "우주 탐험가 (500계단) · 달나라 여행자 (1000계단)"],
   ["🏠 꾸미기 세트", "딸기 공주 · 구름 위 하이 · 상큼 레몬"],
   ["👨‍👩‍👧 하이 세대", "하이 가문 (5대) · 하이 왕조 (10대)"],
+  ["⛸ 스케이트장 (12~2월)", "얼음 공주 · 핑크 피겨 요정 · 별밤 스케이터 · 크리스마스 요정 · 무지개 은반 (색깔 세트) · 은반의 요정 (100바퀴) · 얼음판 기차놀이 (떼 스케이트 10번) · 핫초코 중독 (간식 20번)"],
   ["그 밖", "100일 단짝 (출석 100일) · 파이의 단짝 (파이 ♥100) · 메리 하이마스 (12월 25일) · 땅속 탐험가 (발굴 도감 30종) · 상인의 단골 (단골 도장 10개)"],
 ];
 function baseTitlesHtml() {
-  return '<div style="margin-top:14px;padding-top:10px;border-top:2px dashed #b8c4d8"><b style="font-size:13px">📜 원래 있는 칭호 (29개 · 보기만)</b>' +
+  return '<div style="margin-top:14px;padding-top:10px;border-top:2px dashed #b8c4d8"><b style="font-size:13px">📜 원래 있는 칭호 (보기만)</b>' +
     BASE_TITLES.map(([g, t]) => '<div style="font-size:12px;margin-top:6px"><b>' + g + '</b><br><span style="color:#5a6a8a">' + t + "</span></div>").join("") + "</div>";
 }
 function renderOpsList() {
@@ -604,7 +609,7 @@ function fieldHtml(f, v) {
 // 세트에 넣을 수 있는 아이템: 관리자가 만든 것 + 게임에 원래 있는 것
 function setItemChoices() {
   const out = Object.keys(custom || {}).filter((id) => !custom[id].deleted).map((id) => ({ id, name: custom[id].name || id, tag: "✨ 새로 만든" }));
-  for (const it of (typeof ITEMS !== "undefined" ? ITEMS : [])) if (!it.custom && it.slot !== "consumable" && !out.find((o) => o.id === it.id)) out.push({ id: it.id, name: it.name, tag: it.travel ? "✈️ 여행" : it.xmas ? "🎄 어드벤트" : it.price > 0 ? "상점" : "선물·상인" });
+  for (const it of (typeof ITEMS !== "undefined" ? ITEMS : [])) if (!it.custom && it.slot !== "consumable" && !out.find((o) => o.id === it.id)) out.push({ id: it.id, name: it.name, tag: it.skate ? "⛸ 스케이트장" : it.travel ? "✈️ 여행" : it.xmas ? "🎄 어드벤트" : it.nagne ? "🧳 나그네" : it.price > 0 ? "상점" : "선물·상인" });
   return out;
 }
 function fillOps(d, id) {
@@ -615,7 +620,7 @@ function fillOps(d, id) {
   $("opsHide").textContent = d.hidden ? "👀 다시 켜기" : "🙈 숨기기";
 }
 function newOps() { opsSel = null; fillOps({}, null); renderOpsList(); }
-$("opsNew").onclick = () => (sec === "words" || sec === "attend" || sec === "merchant" || sec === "users" || sec === "kuji") ? null : newOps();
+$("opsNew").onclick = () => (sec === "words" || sec === "attend" || sec === "merchant" || sec === "users" || sec === "kuji" || sec === "feedback") ? null : newOps();
 function readOps() {
   const S = SECS[sec], d = {};
   for (const [k, , type] of S.fields) {
@@ -765,6 +770,7 @@ const KUJI_SER = {
   fai: { theme: "🌱 파이의 방", nm: { A: "왕 파이 인형", B: "파이 벽지", C: "파이 얼굴 러그", D: "파이 쿠션 · 액자", E: "스티커 · 씨앗 · 확성기", F: "뱃지 · 우유 · 간식 쿠폰" }, last: "파이 인형옷" },
   raccoon: { theme: "🦝 너구리의 보따리", nm: { A: "왕 너구리 인형", B: "너구리 벽지", C: "너구리 꼬리 러그", D: "너구리 쿠션 · 보따리", E: "스티커 · 씨앗 · 확성기", F: "뱃지 · 우유 · 간식 쿠폰" }, last: "너구리 인형옷" },
   xmas: { theme: "🎄 삼총사의 크리스마스", nm: { A: "삼총사 썰매", B: "삼총사 벽지", C: "크리스마스 체크 러그", D: "스노우볼 · 리스", E: "스티커 · 씨앗 · 확성기", F: "뱃지 · 우유 · 간식 쿠폰" }, last: "루돌프 인형옷" },
+  nagne: { theme: "🧳 수상한 나그네", nm: { A: "왕 나그네 인형", B: "나그네 벽지", C: "누더기 패치워크 러그", D: "나그네 쿠션 · 호롱불", E: "스티커 · 씨앗 · 확성기", F: "뱃지 · 우유 · 간식 쿠폰" }, last: "나그네 인형옷" },
 };
 const kujiMD = (ms) => (ms ? new Date(ms).toLocaleDateString() : "?");
 function kujiSummary(b) { // 지난 기록으로 옮길 한 줄 (A·B·C 당첨자 · 라스트원)
@@ -842,6 +848,58 @@ async function trvAdminBox(rows) {
   box.innerHTML = html;
 }
 
+// ----- 💬 의견함 (게임 설정 → 💬 의견에서 보낸 버그 · 의견) -----
+const FB_K = { bug: "🐞 버그", idea: "💡 의견", love: "💖 칭찬" };
+const FB_S = { new: "📮 새로 옴", seen: "👀 읽음", done: "✅ 처리함" };
+let fbRows = [], fbSel = null, fbFilter = "open";
+const fbEsc = (t) => String(t || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fbWhen = (t) => { const d = new Date(t); return (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+async function openFeedback() {
+  $("opsTitle").textContent = "💬 의견함 · 버그 · 의견";
+  $("opsHelp").textContent = "게임 설정 → 💬 의견에서 보낸 것들이에요. 답장을 쓰면 보낸 사람이 게임 켤 때 알림을 받고, '내가 보낸 것'에서 읽어요.";
+  $("opsBtns").classList.add("hide"); $("opsNew").classList.add("hide"); $("opsForm").innerHTML = "";
+  $("opsList").innerHTML = '<div class="note">불러오는 중…</div>';
+  try {
+    const s = await db.collection("feedback").get();
+    fbRows = s.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => b.at - a.at);
+  } catch (e) { $("opsList").innerHTML = '<div class="note">못 불러왔어요: ' + (e.code || e.message) + "<br>Firestore 규칙에 feedback 칸을 넣었는지 확인해 주세요</div>"; return; }
+  fbBadge(); fbList();
+}
+function fbBadge() { const n = fbRows.filter((f) => (f.status || "new") === "new").length; $("fbBadge").textContent = n ? " " + n : ""; }
+function fbList() {
+  const flt = { open: (f) => f.status !== "done", new: (f) => (f.status || "new") === "new", bug: (f) => f.kind === "bug", idea: (f) => f.kind === "idea", love: (f) => f.kind === "love", all: () => true };
+  const rows = fbRows.filter(flt[fbFilter]);
+  const chip = (k, l) => '<button class="tab' + (fbFilter === k ? " on" : "") + '" style="font-size:12px;padding:3px 8px" onclick="fbFilter=\'' + k + '\';fbList()">' + l + "</button>";
+  $("opsList").innerHTML = '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px">' + chip("open", "안 끝난 것") + chip("new", "📮 새로 온 것") + chip("bug", "🐞") + chip("idea", "💡") + chip("love", "💖") + chip("all", "전체 " + fbRows.length) + "</div>" +
+    (rows.map((f) => '<div class="item' + (fbSel === f.id ? " sel" : "") + '" style="cursor:pointer;padding:6px 8px;border-bottom:1px solid #eee;' + (fbSel === f.id ? "background:#fff6d8" : "") + '" onclick="fbOpenOne(\'' + f.id + '\')">' +
+      "<b>" + (FB_K[f.kind] || f.kind) + "</b> · " + fbEsc(f.nick) + ' <span style="color:#8a8a9a;font-size:12px">' + fbWhen(f.at) + " · " + (FB_S[f.status] || FB_S.new) + (f.reply ? " · 💌" : "") + "</span><br>" +
+      '<span style="font-size:13px;color:#444">' + fbEsc(String(f.text).slice(0, 60)) + (String(f.text).length > 60 ? "…" : "") + "</span></div>").join("") || '<div class="note">없어요 🎉</div>');
+}
+async function fbOpenOne(id) {
+  fbSel = id; fbList();
+  const f = fbRows.find((x) => x.id === id); if (!f) return;
+  if ((f.status || "new") === "new") { try { await db.collection("feedback").doc(id).update({ status: "seen" }); f.status = "seen"; fbBadge(); fbList(); } catch (e) { om("읽음 표시가 안 됐어요: " + (e.code || e.message)); } }
+  $("opsForm").innerHTML =
+    '<div style="font-size:14px"><b>' + (FB_K[f.kind] || f.kind) + "</b> · <b>" + fbEsc(f.nick) + "</b> · " + fbWhen(f.at) + "</div>" +
+    '<div style="white-space:pre-wrap;background:#fffdf6;border:1px solid #e8dcc8;border-radius:8px;padding:10px;margin:8px 0;font-size:14px">' + fbEsc(f.text) + "</div>" +
+    '<div class="note" style="font-size:12px">버전 ' + fbEsc(f.ver) + " · 화면 " + fbEsc(f.scene) + " · " + (f.gen || 1) + "대 · Lv." + (f.level || 0) + "<br>" + fbEsc(f.ua) + "</div>" +
+    '<div style="margin-top:10px;font-weight:700">💌 답장 (보낸 사람만 봐요 · 150자)</div>' +
+    '<textarea id="fbReply" maxlength="150" style="width:100%;height:70px;font-size:14px;box-sizing:border-box">' + fbEsc(f.reply || "") + "</textarea>" +
+    '<div class="btns"><button class="b1" onclick="fbSave(\'' + id + '\', \'done\')">✅ 처리함 + 답장 저장</button><button class="b2" onclick="fbSave(\'' + id + '\', \'seen\')">👀 읽음으로 + 답장 저장</button><button class="b3" onclick="fbDel(\'' + id + '\')">🗑 지우기</button></div>';
+}
+async function fbSave(id, status) {
+  const f = fbRows.find((x) => x.id === id), reply = $("fbReply").value.trim().slice(0, 150);
+  const up = { status };
+  if (reply !== (f.reply || "")) { up.reply = reply; up.replyAt = reply ? Date.now() : 0; }
+  try { await db.collection("feedback").doc(id).update(up); Object.assign(f, up); om(reply && up.replyAt ? "저장했어요! 보낸 사람이 게임 켤 때 답장 알림을 받아요" : "저장했어요", true); fbBadge(); fbList(); }
+  catch (e) { om("저장이 안 됐어요: " + (e.code || e.message)); }
+}
+async function fbDel(id) {
+  if (!confirm("이 의견을 지울까요? (되돌릴 수 없어요)")) return;
+  try { await db.collection("feedback").doc(id).delete(); fbRows = fbRows.filter((x) => x.id !== id); fbSel = null; $("opsForm").innerHTML = ""; om("지웠어요", true); fbBadge(); fbList(); }
+  catch (e) { om("못 지웠어요: " + (e.code || e.message)); }
+}
+
 // ----- 👀 친구들 현황 (보기만) -----
 async function openUsers() {
   $("opsTitle").textContent = "👀 친구들 현황 · 📊 기록 보기"; $("opsHelp").textContent = "게임에 닉네임을 정한 사람들이에요 (보기만 해요). 마지막 접속 순. 왼쪽 📊 기록 보기에서 기록을 고르면 순위가 나오고, 칭호 기준 숫자를 넣으면 몇 명이 받는지 바로 보여요.";
@@ -849,7 +907,7 @@ async function openUsers() {
   try {
     let plazaLine = "";
     try { const pz = await db.collection("plaza").get(); const live = pz.docs.map((d) => d.data()).filter((v) => v.at > Date.now() - 60000); const byCh = {}; live.forEach((v) => (byCh[v.ch] = (byCh[v.ch] || 0) + 1));
-      plazaLine = "🏛 지금 광장에 " + live.length + "명" + (live.length ? " (" + Object.keys(byCh).sort().map((c) => c + "채널 " + byCh[c] + "명").join(" · ") + ") · " + live.map((v) => v.nick).join(", ") : ""); } catch (e) { plazaLine = "🏛 광장 인원을 못 불러왔어요 (Firebase 규칙에 plaza가 있는지 확인)"; }
+      plazaLine = "🏛 지금 광장에 " + live.length + "명" + (live.length ? " (" + Object.keys(byCh).sort().map((c) => c + "채널 " + byCh[c] + "명").join(" · ") + ") · " + live.map((v) => v.nick + (v.skate && v.skate.on ? "⛸" : "")).join(", ") : ""); } catch (e) { plazaLine = "🏛 광장 인원을 못 불러왔어요 (Firebase 규칙에 plaza가 있는지 확인)"; }
     const s = await db.collection("users").get();
     const rows = s.docs.map((d) => d.data()).filter((u) => u.nick && !u.moved).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
     $("opsList").innerHTML = '<div class="note">' + rows.length + "명</div>" + '<div class="note" style="font-weight:700;color:#2f9e6e">' + plazaLine + "</div>" + '<div id="trvBox" class="note">✈️ 세계여행 불러오는 중…</div>' + recToolHtml();
