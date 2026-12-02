@@ -192,7 +192,7 @@ function say(t, ok) { $("msg").textContent = t; $("msg").style.color = ok ? "#2f
     await loadScript(fb + "firebase-firestore-compat.js");
     for (const f of ["sprites.js", "item-art.js", "items.js", "room-art.js", "data/liar.js"]) await loadScript(GAME_URL + "js/" + f);
     // 선물 · 상인 · 발굴 옷 · ✈️ 여행 기념품 · ⛸ 스케이트 세트도 보이게 (못 받아도 괜찮아요)
-    for (const f of ["nail-art.js", "gen2.js", "gameseeds.js", "faideco.js", "yard.js", "merchant.js", "merchant-items.js", "merchant-req.js", "kuji.js", "travel-art.js", "xmas.js", "xmas2.js", "veteran.js", "bond.js", "nagne.js", "skate.js"]) { try { await loadScript(GAME_URL + "js/" + f); } catch (e) { /* 괜찮아요 */ } }
+    for (const f of ["nail-art.js", "gen2.js", "gameseeds.js", "faideco.js", "yard.js", "merchant.js", "merchant-items.js", "merchant-req.js", "kuji.js", "travel-art.js", "xmas.js", "xmas2.js", "veteran.js", "bond.js", "nagne.js", "skate.js", "outfits.js"]) { try { await loadScript(GAME_URL + "js/" + f); } catch (e) { /* 괜찮아요 */ } }
   } catch (e) { $("empty").textContent = "필요한 파일을 못 받았어요: " + e.message; return; }
   firebase.initializeApp(firebaseConfig);
   auth = firebase.auth(); db = firebase.firestore();
@@ -284,7 +284,7 @@ function renderList() {
     const st = r.kind === "custom" ? (d.hidden ? '<span class="st s-off">숨김</span>' : d.releaseAt > Date.now() ? '<span class="st s-ovr">🗓 ' + fmtRelease(d.releaseAt) + ' 공개</span>' : '<span class="st s-on">판매 중</span>') : (o ? '<span class="st s-ovr">수정됨</span>' : "");
     const g = (d.gen || 1) > 1 ? " · " + d.gen + "대부터" : "";
     return '<div class="row' + (sel && sel.id === r.id ? " sel" : "") + '" data-i="' + i + '"><canvas width="40" height="40"></canvas><div class="meta"><b>' + (d.name || "(이름 없음)") +
-      "</b><small>" + (r.kind === "base" && r.d.skate ? "⛸ 스케이트장 상점 · " : r.kind === "base" && r.d.xmas ? "🎄 어드벤트 선물 · " : r.kind === "base" && r.d.nagne ? "🧳 나그네에게서 · " : r.kind === "base" && r.d.travel ? "✈️ 여행 기념품" + (typeof TRV_SOUV_BY !== "undefined" && TRV_SOUV_BY[r.id] ? " (여행에서 " + TRV_SOUV_BY[r.id].price + "코인)" : " (선물 전용)") + " · " : r.kind === "base" && !(r.d.price > 0) ? "🎁 선물·상인 · " : "") + "💰" + (d.price || 0) + " · 📏" + HEIGHT_STEPS[d.level || 1] + "cm" + g + (d.hidden && r.kind === "base" ? " · 숨김" : "") + "</small></div>" + st + "</div>";
+      "</b><small>" + (r.kind === "base" && r.d.skate ? "⛸ 스케이트장 상점 · " : r.kind === "base" && r.d.chef ? "🍳 부엌 셰프 옷 · " : r.kind === "base" && r.d.xmas ? "🎄 어드벤트 선물 · " : r.kind === "base" && r.d.nagne ? "🧳 나그네에게서 · " : r.kind === "base" && r.d.travel ? "✈️ 여행 기념품" + (typeof TRV_SOUV_BY !== "undefined" && TRV_SOUV_BY[r.id] ? " (여행에서 " + TRV_SOUV_BY[r.id].price + "코인)" : " (선물 전용)") + " · " : r.kind === "base" && !(r.d.price > 0) ? "🎁 선물·상인 · " : "") + "💰" + (d.price || 0) + " · 📏" + HEIGHT_STEPS[d.level || 1] + "cm" + g + (d.hidden && r.kind === "base" ? " · 숨김" : "") + "</small></div>" + st + "</div>";
   }).join("") || '<div class="note">아직 없어요</div>';
   [...$("list").children].forEach((el) => {
     const r = rows[+el.dataset.i]; if (!r) return;
@@ -575,7 +575,8 @@ const BASE_TITLES = [
   ["🏠 꾸미기 세트", "딸기 공주 · 구름 위 하이 · 상큼 레몬"],
   ["👨‍👩‍👧 하이 세대", "하이 가문 (5대) · 하이 왕조 (10대)"],
   ["⛸ 스케이트장 (12~2월)", "얼음 공주 · 핑크 피겨 요정 · 별밤 스케이터 · 크리스마스 요정 · 무지개 은반 (색깔 세트) · 은반의 요정 (100바퀴) · 얼음판 기차놀이 (떼 스케이트 10번) · 핫초코 중독 (간식 20번)"],
-  ["🍳 부엌", "동네 셰프 (도감 10종) · 요리 박사 (20종) · 전설의 주방장 (30종) · 불꽃 요리사 (까만 덩어리 10번) · 도시락 배달부 (도시락 30번)"],
+  ["🐾 동물 인형옷 세트", "포근 곰돌이 · 깡총 토끼 · 냥냥 펀치 · 쿵쾅 공룡 (인형옷 + 소품 3개)"],
+  ["🍳 부엌", "꼬마 셰프 (셰프 세트 4개) · 동네 셰프 (도감 10종) · 요리 박사 (20종) · 전설의 주방장 (30종) · 불꽃 요리사 (까만 덩어리 10번) · 도시락 배달부 (도시락 30번)"],
   ["그 밖", "100일 단짝 (출석 100일) · 파이의 단짝 (파이 ♥100) · 메리 하이마스 (12월 25일) · 땅속 탐험가 (발굴 도감 30종) · 상인의 단골 (단골 도장 10개)"],
 ];
 function baseTitlesHtml() {
@@ -610,7 +611,7 @@ function fieldHtml(f, v) {
 // 세트에 넣을 수 있는 아이템: 관리자가 만든 것 + 게임에 원래 있는 것
 function setItemChoices() {
   const out = Object.keys(custom || {}).filter((id) => !custom[id].deleted).map((id) => ({ id, name: custom[id].name || id, tag: "✨ 새로 만든" }));
-  for (const it of (typeof ITEMS !== "undefined" ? ITEMS : [])) if (!it.custom && it.slot !== "consumable" && !out.find((o) => o.id === it.id)) out.push({ id: it.id, name: it.name, tag: it.skate ? "⛸ 스케이트장" : it.travel ? "✈️ 여행" : it.xmas ? "🎄 어드벤트" : it.nagne ? "🧳 나그네" : it.price > 0 ? "상점" : "선물·상인" });
+  for (const it of (typeof ITEMS !== "undefined" ? ITEMS : [])) if (!it.custom && it.slot !== "consumable" && !out.find((o) => o.id === it.id)) out.push({ id: it.id, name: it.name, tag: it.skate ? "⛸ 스케이트장" : it.chef ? "🍳 부엌" : it.travel ? "✈️ 여행" : it.xmas ? "🎄 어드벤트" : it.nagne ? "🧳 나그네" : it.price > 0 ? "상점" : "선물·상인" });
   return out;
 }
 function fillOps(d, id) {
