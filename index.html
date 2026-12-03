@@ -535,8 +535,8 @@ const SECS = {
     fields: [["code", "쿠폰 코드 (영문 · 숫자)", "code"], ["who", "🙋 받을 사람 닉네임 (여러 명은 쉼표로 · 비우면 누구나)", "text"], ["kuji", "🎟 쿠지 뽑기권 (장 · 공짜로 뽑고 하루 5번에 안 들어가요)", "number"], ["title", "🏅 칭호 (선택 · 예: 라스트원)", "text"], ["coins", "코인", "number"], ["shouts", "확성기 개수", "number"], ["item", "아이템 (선택)", "item"], ["item2", "아이템 2 (선택)", "item"], ["item3", "아이템 3 (선택)", "item"], ["start", "시작일", "date"], ["end", "끝나는 날", "dateEnd"]],
     label: (d, id) => id, sub: (d) => [d.who ? "🙋 " + d.who : "", d.title ? "🏅 " + d.title : "", d.kuji ? "🎟 뽑기권 " + d.kuji : "", d.coins ? "코인 " + d.coins : "", d.shouts ? "확성기 " + d.shouts : "", [d.item, d.item2, d.item3].filter(Boolean).length ? "아이템 " + [d.item, d.item2, d.item3].filter(Boolean).map(itemName).join(" · ") : "", d.end ? "~" + toDate(d.end) : ""].filter(Boolean).join(" · ") },
   events: { coll: "events", name: "🎉 이벤트", help: "기간 동안 게임에 적용돼요. 코인 배율은 미니게임 보상에, 키 배율은 키가 크는 모든 곳에, 세일은 상점 가격에. 1 = 그대로.",
-    fields: [["name", "이벤트 이름", "text"], ["start", "시작일", "date"], ["end", "끝나는 날", "dateEnd"], ["coinX", "미니게임 코인 배율 (예: 2)", "number"], ["growX", "키 성장 배율 (예: 1.5)", "number"], ["sale", "상점 세일 % (예: 20)", "number"]],
-    label: (d) => d.name || "(이름 없음)", sub: (d) => toDate(d.start) + " ~ " + toDate(d.end) + (d.coinX > 1 ? " · 코인×" + d.coinX : "") + (d.growX > 1 ? " · 키×" + d.growX : "") + (d.sale ? " · " + d.sale + "% 세일" : "") },
+    fields: [["name", "이벤트 이름", "text"], ["start", "시작일", "date"], ["end", "끝나는 날", "dateEnd"], ["coinX", "미니게임 코인 배율 (예: 2)", "number"], ["growX", "키 성장 배율 (예: 1.5)", "number"], ["sale", "상점 세일 % (예: 20)", "number"], ["endAt", "⏰ 끝나는 시각 (몇 시간짜리 이벤트일 때 · 비우면 끝나는 날 밤 12시)", "datetime"], ["energyFree", "⚡ 에너지 무제한 (1 = 켜기 · 0 = 끄기)", "number"]],
+    label: (d) => d.name || "(이름 없음)", sub: (d) => toDate(d.start) + " ~ " + toDate(d.end) + (d.coinX > 1 ? " · 코인×" + d.coinX : "") + (d.growX > 1 ? " · 키×" + d.growX : "") + (d.sale ? " · " + d.sale + "% 세일" : "") + (d.energyFree ? " · ⚡무제한" : "") + (d.endAt ? " · ~" + new Date(d.endAt).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }) : "") },
   liar: { coll: "liarTopics", name: "🕵️ 라이어 주제 · 제시어", help: "있는 주제에 단어를 더하거나 빼고, 새 주제도 만들 수 있어요. 단어는 띄어쓰기나 줄바꿈으로 구분 (한글 명사 2글자 이상). 4개 미만인 주제는 게임에서 빠져요.",
     fields: [["topicId", "주제", "topic"], ["name", "새 주제 이름 (새 주제일 때만)", "text"], ["icon", "새 주제 아이콘 (이모지)", "text"], ["add", "더할 단어", "lines"], ["remove", "뺄 단어", "lines"]],
     label: (d) => topicName(d.topicId) || d.name || "새 주제", sub: (d) => "+" + countW(d.add) + " · -" + countW(d.remove) },
@@ -605,6 +605,7 @@ function fieldHtml(f, v) {
   else if (type === "item") inp = '<select id="f_' + k + '"><option value="">(없음)</option>' + setItemChoices().map((i) => '<option value="' + i.id + '"' + (v === i.id ? " selected" : "") + ">" + i.name + " (" + i.tag + ")</option>").join("") + "</select>";
   else if (type === "topic") inp = '<select id="f_' + k + '"><option value="">✨ 새 주제 만들기</option>' + (LIAR_TOPICS || []).map((t) => '<option value="' + t.id + '"' + (v === t.id ? " selected" : "") + ">" + (t.icon || "") + " " + t.name + " (" + t.words.length + ")</option>").join("") + "</select>";
   else if (type === "lines") inp = '<textarea id="f_' + k + '" rows="6" style="width:100%;padding:8px;border:2px solid #b8c4d8;border-radius:8px;font:inherit;color:#2a4a80">' + (v || "") + "</textarea>";
+  else if (type === "datetime") { const t = v ? new Date(v - new Date(v).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ""; inp = '<input type="datetime-local" id="f_' + k + '" value="' + t + '">'; }
   else if (type === "date" || type === "dateEnd") inp = '<input type="date" id="f_' + k + '" value="' + toDate(v) + '">';
   else inp = '<input id="f_' + k + '" type="' + (type === "number" ? "number" : "text") + '" value="' + (v == null ? "" : String(v).replace(/"/g, "&quot;")) + '">';
   return "<label>" + label + "</label>" + inp;
@@ -631,9 +632,11 @@ function readOps() {
     if (type === "number") d[k] = el.value === "" ? 0 : +el.value;
     else if (type === "date") d[k] = fromDate(el.value, false);
     else if (type === "dateEnd") d[k] = fromDate(el.value, true);
+    else if (type === "datetime") d[k] = el.value ? new Date(el.value).getTime() : 0;
     else if (type === "items") d[k] = [...el.querySelectorAll("input:checked")].map((c) => c.value);
     else d[k] = el.value.trim();
   }
+  if (d.endAt) { d.end = d.endAt; if (!d.start) d.start = Date.now() - 60000; } // ⏰ 시각으로 끝나는 이벤트
   return d;
 }
 async function saveOps(extra) {
