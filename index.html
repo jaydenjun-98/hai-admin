@@ -545,6 +545,25 @@ const SECS = {
     label: (d) => topicName(d.topicId) || d.name || "새 주제", sub: (d) => "+" + countW(d.add) + " · -" + countW(d.remove) },
 };
 let ADSTATS = {};
+// 👤 광고별: 누가 · 몇 번 · 날짜별 (adViews/광고_uid)
+async function loadAdViews(id) {
+  const box = $("adViewsBox"); if (!box) return; box.innerHTML = '<div class="note">👤 본 사람 불러오는 중…</div>';
+  let rows = [];
+  try { const q = await db.collection("adViews").where("ad", "==", id).get(); rows = q.docs.map((d) => d.data()); } catch (e) { box.innerHTML = '<div class="note">못 불러왔어요 (Firebase 규칙을 확인해 주세요): ' + (e.code || e.message) + "</div>"; return; }
+  if (opsSel !== id) return;
+  const sum = (k) => rows.reduce((a, r) => a + (r[k] || 0), 0);
+  const days = {}; rows.forEach((r) => { for (const d in r.days || {}) { days[d] = days[d] || { v: 0, d: 0 }; days[d].v += r.days[d].v || 0; days[d].d += r.days[d].d || 0; } });
+  const L = []; for (let i = 13; i >= 0; i--) { const t = new Date(Date.now() - i * 86400000), k = t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0"); L.push([k, days[k] || { v: 0, d: 0 }]); }
+  const mx = Math.max(1, ...L.map(([, x]) => x.v));
+  const bars = '<div style="display:flex;align-items:flex-end;gap:3px;height:90px;margin:8px 0 2px">' + L.map(([k, x]) => '<div title="' + k + " · 시작 " + x.v + " · 끝까지 " + x.d + '" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%"><div style="background:#ffd34d;height:' + (x.v / mx * 100) + '%;border-radius:3px 3px 0 0;position:relative"><div style="position:absolute;bottom:0;left:0;right:0;background:#2f9e6e;height:' + (x.v ? x.d / x.v * 100 : 0) + '%;border-radius:3px 3px 0 0"></div></div></div>').join("") + "</div>" +
+    '<div style="display:flex;gap:3px;font-size:10px;color:#7a8db3">' + L.map(([k]) => '<div style="flex:1;text-align:center">' + (+k.slice(8)) + "</div>").join("") + "</div>" +
+    '<div style="font-size:11px;color:#7a8db3;margin-top:4px">🟨 시작 · 🟩 끝까지 (최근 14일 · 막대에 마우스를 올리면 숫자)</div>';
+  rows.sort((a, b) => (b.views || 0) - (a.views || 0) || (b.last || 0) - (a.last || 0));
+  const list = rows.map((r) => '<tr style="border-bottom:1px solid #eee"><td style="padding:4px 2px"><b>' + (r.nick || "하이") + '</b></td><td style="text-align:right">' + (r.views || 0) + '번</td><td style="text-align:right;color:#2f9e6e">' + (r.done || 0) + '번</td><td style="text-align:right;color:#c98a1b">⚡' + (r.energy || 0) + " · 🪙" + (r.coin || 0) + '</td><td style="text-align:right;color:#7a8db3;font-size:11px">' + (r.last ? new Date(r.last).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "") + "</td></tr>").join("");
+  box.innerHTML = '<b style="font-size:14px">👤 이 광고를 본 사람</b>' +
+    '<div class="note" style="font-size:13px;margin-top:6px">👥 ' + rows.length + "명 · 👀 시작 " + sum("views") + "번 · ✅ 끝까지 " + sum("done") + "번 (⚡ 에너지 " + sum("energy") + " · 🪙 코인 2배 " + sum("coin") + ")</div>" + bars +
+    (rows.length ? '<table style="width:100%;font-size:12px;border-collapse:collapse;margin-top:10px"><tr style="color:#7a8db3;font-size:11px"><td>닉네임</td><td style="text-align:right">시작</td><td style="text-align:right">끝까지</td><td style="text-align:right">보상</td><td style="text-align:right">마지막</td></tr>' + list + "</table>" : '<div class="note">아직 본 사람이 없어요</div>');
+}
 const countW = (s) => String(s || "").split(/[\s,]+/).filter(Boolean).length;
 const itemName = (id) => (typeof custom !== "undefined" && custom && custom[id] && custom[id].name) || ((typeof ITEMS !== "undefined" && ITEMS.find((i) => i.id === id)) || { name: id }).name;
 const topicName = (id) => ((typeof LIAR_TOPICS !== "undefined" && LIAR_TOPICS.find((t) => t.id === id)) || {}).name;
@@ -628,6 +647,7 @@ function fillOps(d, id) {
   $("opsForm").innerHTML = S.fields.map((f) => fieldHtml(f, f[0] === S.idField ? id : d[f[0]])).join("");
   if ($("f_items_q")) $("f_items_q").oninput = () => { const q = $("f_items_q").value.trim(); [...$("f_items").children].forEach((l) => (l.style.display = !q || l.dataset.n.includes(q) ? "flex" : "none")); };
   if (S.idField && id) $("f_" + S.idField).disabled = true;
+  if (sec === "ads") { $("opsForm").insertAdjacentHTML("beforeend", '<div id="adViewsBox" style="margin-top:16px;padding-top:12px;border-top:2px dashed #b8c4d8"></div>'); if (id) loadAdViews(id); else $("adViewsBox").innerHTML = '<div class="note">저장하면 여기에 누가 봤는지 나와요</div>'; }
   for (const [k, , type] of S.fields) if (type === "video") { // 🎬 MP4: 고르면 저장할 때 조각내서 올려요
     window.ADVID_FILE = null; const st = $("f_" + k + "_st"), pv = $("f_" + k + "_pv"), fi = $("f_" + k + "_file"); $("f_" + k).value = d[k] || "";
     st.textContent = d.vidN ? "🎬 올린 영상이 있어요 (" + (Math.round((d.vidSize || 0) / 10485.76) / 100) + "MB) · 바꾸려면 새 파일을 골라요" : d.video ? "🎬 영상 주소: " + d.video : "영상이 없으면 그림이 나와요";
