@@ -77,7 +77,7 @@ input[type=color]{padding:2px;height:36px}
 <nav id="nav" style="display:flex;gap:6px;flex-wrap:wrap;padding:12px 20px 0">
   <button class="tab on" data-sec="shop">🛍 상점</button><button class="tab" data-sec="titles">🏅 칭호</button><button class="tab" data-sec="notices">📢 새 소식</button>
   <button class="tab" data-sec="coupons">🎫 쿠폰</button><button class="tab" data-sec="events">🎉 이벤트</button><button class="tab" data-sec="words">🔤 끝말 단어</button>
-  <button class="tab" data-sec="liar">🕵️ 라이어</button><button class="tab" data-sec="attend">📅 출석 선물</button><button class="tab" data-sec="merchant">🦝 수상한 상인</button><button class="tab" data-sec="kuji">🎟 쿠지</button><button class="tab" data-sec="users">👀 친구들 현황</button><button class="tab" data-sec="feedback">💬 의견함<span id="fbBadge"></span></button>
+  <button class="tab" data-sec="liar">🕵️ 라이어</button><button class="tab" data-sec="attend">📅 출석 선물</button><button class="tab" data-sec="merchant">🦝 수상한 상인</button><button class="tab" data-sec="kuji">🎟 쿠지</button><button class="tab" data-sec="ads">📺 광고</button><button class="tab" data-sec="users">👀 친구들 현황</button><button class="tab" data-sec="feedback">💬 의견함<span id="fbBadge"></span></button>
 </nav>
 <main id="shopMain">
   <section class="card">
@@ -519,7 +519,7 @@ const STATS = {
   play_anchovy: "멸치잡기 · 플레이 횟수", play_beat: "쑥쑥비트 · 플레이 횟수", play_growrun: "쑥쑥런 · 플레이 횟수", play_stairs: "쑥쑥계단 · 플레이 횟수", play_word: "끝말잇기(하이랑) · 플레이 횟수",
   height: "하이 · 키 (cm)", gen: "하이 · 세대", attend: "하이 · 출석 일수", secrets: "하이 · 찾은 비밀 수", dex: "하이 · 바다 도감 종류",
   friends: "친구 · 친구 수", visits: "친구 · 친구 집 놀러 간 횟수", giftsSent: "친구 · 선물 보낸 횟수", shoutsUsed: "친구 · 확성기 쓴 횟수",
-  ev_snack: "돌보기 · 간식 준 횟수", ev_pet: "돌보기 · 쓰다듬은 횟수", ev_exercise: "돌보기 · 체조 횟수", ev_harvest: "돌보기 · 화단 수확 횟수", ev_highfive: "돌보기 · 하이파이브 횟수", digs: "마당 · 땅 판 횟수", digDex: "마당 · 발굴 도감 종류", merchantTrades: "마당 · 상인과 거래한 횟수", bugs: "방 · 바퀴벌레 쫓은 횟수", yardEvents: "마당 · 이벤트 성공 횟수", snowman: "마당 · 눈사람 만든 횟수", moonRabbit: "마당 · 달토끼 만난 횟수", flowersSent: "광장 · 꽃 선물한 횟수", dances: "광장 · 춤춘 횟수", groupDance: "광장 · 떼춤 성공 횟수", plazaYoga: "광장 · 아침 요가 참여 횟수", plazaParty: "광장 · 저녁 댄스파티 참여 횟수", plazaFire: "광장 · 불꽃놀이 참여 횟수", omokWins: "광장 · 오목 이긴 횟수", bingoWins: "광장 · 빙고 1등 횟수", bingoPlays: "광장 · 빙고 참가 횟수", eggs: "마당 · 주운 달걀 수", cloudDex: "옥상 · 구름 도감 종류", starDex: "옥상 · 별자리 도감 종류", laundry: "옥상 · 빨래 말린 횟수", lessons: "학원 · 수업 들은 횟수", memos: "친구 · 다락방 메모 붙인 횟수", kuji: "광장 · 쿠지 뽑은 횟수", skateLaps: "스케이트장 · 돈 바퀴 수", kitDex: "부엌 · 요리 도감 수", harvest: "뒷마당 · 텃밭 수확 개수", fishDex: "뒷마당 · 연못 도감 종류", fishCaught: "뒷마당 · 낚은 물고기 수", kitCook: "부엌 · 요리한 횟수", merchOrder: "너구리 · 요리 주문 들어준 횟수", cupWins: "뒷마당 · 낚시 대회 1등 횟수", xgiftSent: "크리스마스 · 선물 상자 보낸 수", compost: "부엌 · 만든 퇴비 수", ranchAnimals: "목장 · 키우는 동물 수", truffles: "목장 · 찾은 트러플", kitLunch: "부엌 · 도시락 보낸 횟수", skateGroup: "스케이트장 · 떼 스케이트 성공", skateSnacks: "스케이트장 · 간식 먹은 횟수", eggDex: "마당 · 달걀 도감 종류", gacha: "광장 · 캡슐 뽑기 횟수", figures: "광장 · 모은 피규어 종류", jobs: "알바 · 전체 알바 횟수", job_cafe: "알바 · 카페 알바 횟수", job_flower: "알바 · 꽃집 알바 횟수", job_post: "알바 · 우체국 알바 횟수",
+  adsWatched: "📺 광고 · 끝까지 본 횟수", ev_snack: "돌보기 · 간식 준 횟수", ev_pet: "돌보기 · 쓰다듬은 횟수", ev_exercise: "돌보기 · 체조 횟수", ev_harvest: "돌보기 · 화단 수확 횟수", ev_highfive: "돌보기 · 하이파이브 횟수", digs: "마당 · 땅 판 횟수", digDex: "마당 · 발굴 도감 종류", merchantTrades: "마당 · 상인과 거래한 횟수", bugs: "방 · 바퀴벌레 쫓은 횟수", yardEvents: "마당 · 이벤트 성공 횟수", snowman: "마당 · 눈사람 만든 횟수", moonRabbit: "마당 · 달토끼 만난 횟수", flowersSent: "광장 · 꽃 선물한 횟수", dances: "광장 · 춤춘 횟수", groupDance: "광장 · 떼춤 성공 횟수", plazaYoga: "광장 · 아침 요가 참여 횟수", plazaParty: "광장 · 저녁 댄스파티 참여 횟수", plazaFire: "광장 · 불꽃놀이 참여 횟수", omokWins: "광장 · 오목 이긴 횟수", bingoWins: "광장 · 빙고 1등 횟수", bingoPlays: "광장 · 빙고 참가 횟수", eggs: "마당 · 주운 달걀 수", cloudDex: "옥상 · 구름 도감 종류", starDex: "옥상 · 별자리 도감 종류", laundry: "옥상 · 빨래 말린 횟수", lessons: "학원 · 수업 들은 횟수", memos: "친구 · 다락방 메모 붙인 횟수", kuji: "광장 · 쿠지 뽑은 횟수", skateLaps: "스케이트장 · 돈 바퀴 수", kitDex: "부엌 · 요리 도감 수", harvest: "뒷마당 · 텃밭 수확 개수", fishDex: "뒷마당 · 연못 도감 종류", fishCaught: "뒷마당 · 낚은 물고기 수", kitCook: "부엌 · 요리한 횟수", merchOrder: "너구리 · 요리 주문 들어준 횟수", cupWins: "뒷마당 · 낚시 대회 1등 횟수", xgiftSent: "크리스마스 · 선물 상자 보낸 수", compost: "부엌 · 만든 퇴비 수", ranchAnimals: "목장 · 키우는 동물 수", truffles: "목장 · 찾은 트러플", kitLunch: "부엌 · 도시락 보낸 횟수", skateGroup: "스케이트장 · 떼 스케이트 성공", skateSnacks: "스케이트장 · 간식 먹은 횟수", eggDex: "마당 · 달걀 도감 종류", gacha: "광장 · 캡슐 뽑기 횟수", figures: "광장 · 모은 피규어 종류", jobs: "알바 · 전체 알바 횟수", job_cafe: "알바 · 카페 알바 횟수", job_flower: "알바 · 꽃집 알바 횟수", job_post: "알바 · 우체국 알바 횟수",
 };
 const DAY = 86400000;
 const toDate = (ms) => (ms ? new Date(ms - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) : "");
@@ -537,10 +537,14 @@ const SECS = {
   events: { coll: "events", name: "🎉 이벤트", help: "기간 동안 게임에 적용돼요. 코인 배율은 미니게임 보상에, 키 배율은 키가 크는 모든 곳에, 세일은 상점 가격에. 1 = 그대로.",
     fields: [["name", "이벤트 이름", "text"], ["start", "시작일", "date"], ["end", "끝나는 날", "dateEnd"], ["coinX", "미니게임 코인 배율 (예: 2)", "number"], ["growX", "키 성장 배율 (예: 1.5)", "number"], ["sale", "상점 세일 % (예: 20)", "number"], ["endAt", "⏰ 끝나는 시각 (몇 시간짜리 이벤트일 때 · 비우면 끝나는 날 밤 12시)", "datetime"], ["energyFree", "⚡ 에너지 무제한 (1 = 켜기 · 0 = 끄기)", "number"]],
     label: (d) => d.name || "(이름 없음)", sub: (d) => toDate(d.start) + " ~ " + toDate(d.end) + (d.coinX > 1 ? " · 코인×" + d.coinX : "") + (d.growX > 1 ? " · 키×" + d.growX : "") + (d.sale ? " · " + d.sale + "% 세일" : "") + (d.energyFree ? " · ⚡무제한" : "") + (d.endAt ? " · ~" + new Date(d.endAt).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }) : "") },
+  ads: { coll: "ads", name: "📺 광고 (보고 보상 받기)", help: "에너지가 모자랄 때 · 미니게임 끝났을 때 '광고 보기'로 나와요 (한 사람당 하루 3번 · 에너지 +30 · 코인 2배). 여러 개면 돌아가며 나오고, 하나도 없으면 하이 기본 광고가 나와요. 그림은 가로로 긴 그림(16:9)이 제일 예뻐요.",
+    fields: [["title", "광고 이름 (관리용)", "text"], ["img", "광고 그림 (PNG · JPG · 움직이는 GIF)", "image"], ["video", "또는 영상 주소 (mp4 · 선택 · 있으면 영상이 먼저)", "text"], ["sec", "보는 시간 (초 · 5~30 · 비우면 5초)", "number"], ["link", "「자세히 보기 ↗」 링크 (선택 · https://…)", "text"], ["start", "시작일 (비우면 바로)", "date"], ["end", "끝나는 날 (비우면 계속)", "dateEnd"]],
+    label: (d) => d.title || "(이름 없음)", sub: (d, id) => (d.start || d.end ? toDate(d.start) + " ~ " + toDate(d.end) + " · " : "") + (d.video ? "🎬 영상" : d.img ? "🖼 그림" : "⚠ 그림 없음") + " · " + (d.sec || 5) + "초" + (ADSTATS[id] ? " · 👀 " + (ADSTATS[id].views || 0) + "번 시작 · ✅ " + (ADSTATS[id].done || 0) + "번 끝까지" : "") },
   liar: { coll: "liarTopics", name: "🕵️ 라이어 주제 · 제시어", help: "있는 주제에 단어를 더하거나 빼고, 새 주제도 만들 수 있어요. 단어는 띄어쓰기나 줄바꿈으로 구분 (한글 명사 2글자 이상). 4개 미만인 주제는 게임에서 빠져요.",
     fields: [["topicId", "주제", "topic"], ["name", "새 주제 이름 (새 주제일 때만)", "text"], ["icon", "새 주제 아이콘 (이모지)", "text"], ["add", "더할 단어", "lines"], ["remove", "뺄 단어", "lines"]],
     label: (d) => topicName(d.topicId) || d.name || "새 주제", sub: (d) => "+" + countW(d.add) + " · -" + countW(d.remove) },
 };
+let ADSTATS = {};
 const countW = (s) => String(s || "").split(/[\s,]+/).filter(Boolean).length;
 const itemName = (id) => (typeof custom !== "undefined" && custom && custom[id] && custom[id].name) || ((typeof ITEMS !== "undefined" && ITEMS.find((i) => i.id === id)) || { name: id }).name;
 const topicName = (id) => ((typeof LIAR_TOPICS !== "undefined" && LIAR_TOPICS.find((t) => t.id === id)) || {}).name;
@@ -564,6 +568,7 @@ async function openSec() {
   const S = SECS[sec];
   $("opsTitle").textContent = S.name; $("opsHelp").textContent = S.help;
   try { const s = await db.collection(S.coll).get(); opsData = {}; s.docs.forEach((d) => { opsData[d.id] = d.data(); }); } catch (e) { om("못 불러왔어요 (규칙을 확인해 주세요)"); }
+  if (sec === "ads") { try { const st = await db.collection("adStats").get(); ADSTATS = {}; st.docs.forEach((d) => { ADSTATS[d.id] = d.data(); }); } catch (e) { /* 아직 없어요 */ } }
   renderOpsList(); newOps();
 }
 // 게임에 원래 있는 칭호 (코드에 들어 있어서 여기선 보기만)
@@ -604,6 +609,7 @@ function fieldHtml(f, v) {
   if (type === "stat") inp = '<select id="f_' + k + '">' + Object.keys(STATS).map((s) => '<option value="' + s + '"' + (v === s ? " selected" : "") + ">" + STATS[s] + "</option>").join("") + '<option value="set"' + (v === "set" ? " selected" : "") + '>🎁 세트 · 아이템 전부 모으기</option></select>';
   else if (type === "item") inp = '<select id="f_' + k + '"><option value="">(없음)</option>' + setItemChoices().map((i) => '<option value="' + i.id + '"' + (v === i.id ? " selected" : "") + ">" + i.name + " (" + i.tag + ")</option>").join("") + "</select>";
   else if (type === "topic") inp = '<select id="f_' + k + '"><option value="">✨ 새 주제 만들기</option>' + (LIAR_TOPICS || []).map((t) => '<option value="' + t.id + '"' + (v === t.id ? " selected" : "") + ">" + (t.icon || "") + " " + t.name + " (" + t.words.length + ")</option>").join("") + "</select>";
+  else if (type === "image") inp = '<img id="f_' + k + '_pv" style="max-width:100%;max-height:150px;display:none;border:2px solid #b8c4d8;border-radius:8px;margin-bottom:6px;background:#eee"><input type="file" accept="image/*" id="f_' + k + '_file"><input type="hidden" id="f_' + k + '">';
   else if (type === "lines") inp = '<textarea id="f_' + k + '" rows="6" style="width:100%;padding:8px;border:2px solid #b8c4d8;border-radius:8px;font:inherit;color:#2a4a80">' + (v || "") + "</textarea>";
   else if (type === "datetime") { const t = v ? new Date(v - new Date(v).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ""; inp = '<input type="datetime-local" id="f_' + k + '" value="' + t + '">'; }
   else if (type === "date" || type === "dateEnd") inp = '<input type="date" id="f_' + k + '" value="' + toDate(v) + '">';
@@ -621,6 +627,17 @@ function fillOps(d, id) {
   $("opsForm").innerHTML = S.fields.map((f) => fieldHtml(f, f[0] === S.idField ? id : d[f[0]])).join("");
   if ($("f_items_q")) $("f_items_q").oninput = () => { const q = $("f_items_q").value.trim(); [...$("f_items").children].forEach((l) => (l.style.display = !q || l.dataset.n.includes(q) ? "flex" : "none")); };
   if (S.idField && id) $("f_" + S.idField).disabled = true;
+  for (const [k, , type] of S.fields) if (type === "image") { // 🖼 그림 올리기: GIF는 그대로 · 나머지는 줄여서
+    const hid = $("f_" + k), pv = $("f_" + k + "_pv"), fi = $("f_" + k + "_file"); hid.value = d[k] || ""; if (d[k]) { pv.src = d[k]; pv.style.display = "block"; }
+    fi.onchange = () => { const f = fi.files[0]; if (!f) return; const rd = new FileReader();
+      rd.onload = () => {
+        if (f.type === "image/gif") { if (f.size > 700000) return om("GIF가 너무 커요 (700KB까지) · 더 작게 줄여서 올려 주세요"); hid.value = rd.result; pv.src = rd.result; pv.style.display = "block"; return om("GIF를 올렸어요 · 저장을 눌러 주세요", true); }
+        const im = new Image(); im.onload = () => { const sc = Math.min(1, 800 / im.width), c = document.createElement("canvas"); c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc); const g = c.getContext("2d"); g.fillStyle = "#ffffff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+          let q = 0.88, url = c.toDataURL("image/jpeg", q); while (url.length > 800000 && q > 0.4) { q -= 0.12; url = c.toDataURL("image/jpeg", q); }
+          hid.value = url; pv.src = url; pv.style.display = "block"; om("그림을 올렸어요 · 저장을 눌러 주세요", true); };
+        im.src = rd.result; };
+      rd.readAsDataURL(f); };
+  }
   $("opsHide").textContent = d.hidden ? "👀 다시 켜기" : "🙈 숨기기";
 }
 function newOps() { opsSel = null; fillOps({}, null); renderOpsList(); }
