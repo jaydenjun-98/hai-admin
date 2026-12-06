@@ -77,7 +77,7 @@ input[type=color]{padding:2px;height:36px}
 <nav id="nav" style="display:flex;gap:6px;flex-wrap:wrap;padding:12px 20px 0">
   <button class="tab on" data-sec="shop">🛍 상점</button><button class="tab" data-sec="titles">🏅 칭호</button><button class="tab" data-sec="notices">📢 새 소식</button>
   <button class="tab" data-sec="coupons">🎫 쿠폰</button><button class="tab" data-sec="events">🎉 이벤트</button><button class="tab" data-sec="words">🔤 끝말 단어</button>
-  <button class="tab" data-sec="liar">🕵️ 라이어</button><button class="tab" data-sec="attend">📅 출석 선물</button><button class="tab" data-sec="merchant">🦝 수상한 상인</button><button class="tab" data-sec="kuji">🎟 쿠지</button><button class="tab" data-sec="ads">📺 광고</button><button class="tab" data-sec="users">👀 친구들 현황</button><button class="tab" data-sec="feedback">💬 의견함<span id="fbBadge"></span></button>
+  <button class="tab" data-sec="liar">🕵️ 라이어</button><button class="tab" data-sec="attend">📅 출석 선물</button><button class="tab" data-sec="merchant">🦝 수상한 상인</button><button class="tab" data-sec="kuji">🎟 쿠지</button><button class="tab" data-sec="ads">📺 광고</button><button class="tab" data-sec="photowall">📸 포토월</button><button class="tab" data-sec="users">👀 친구들 현황</button><button class="tab" data-sec="feedback">💬 의견함<span id="fbBadge"></span></button>
 </nav>
 <main id="shopMain">
   <section class="card">
@@ -519,7 +519,7 @@ const STATS = {
   play_anchovy: "멸치잡기 · 플레이 횟수", play_beat: "쑥쑥비트 · 플레이 횟수", play_growrun: "쑥쑥런 · 플레이 횟수", play_stairs: "쑥쑥계단 · 플레이 횟수", play_word: "끝말잇기(하이랑) · 플레이 횟수",
   height: "하이 · 키 (cm)", gen: "하이 · 세대", attend: "하이 · 출석 일수", secrets: "하이 · 찾은 비밀 수", dex: "하이 · 바다 도감 종류",
   friends: "친구 · 친구 수", visits: "친구 · 친구 집 놀러 간 횟수", giftsSent: "친구 · 선물 보낸 횟수", shoutsUsed: "친구 · 확성기 쓴 횟수",
-  adsWatched: "📺 광고 · 끝까지 본 횟수", ev_snack: "돌보기 · 간식 준 횟수", ev_pet: "돌보기 · 쓰다듬은 횟수", ev_exercise: "돌보기 · 체조 횟수", ev_harvest: "돌보기 · 화단 수확 횟수", ev_highfive: "돌보기 · 하이파이브 횟수", digs: "마당 · 땅 판 횟수", digDex: "마당 · 발굴 도감 종류", merchantTrades: "마당 · 상인과 거래한 횟수", bugs: "방 · 바퀴벌레 쫓은 횟수", yardEvents: "마당 · 이벤트 성공 횟수", snowman: "마당 · 눈사람 만든 횟수", moonRabbit: "마당 · 달토끼 만난 횟수", flowersSent: "광장 · 꽃 선물한 횟수", dances: "광장 · 춤춘 횟수", groupDance: "광장 · 떼춤 성공 횟수", plazaYoga: "광장 · 아침 요가 참여 횟수", plazaParty: "광장 · 저녁 댄스파티 참여 횟수", plazaFire: "광장 · 불꽃놀이 참여 횟수", omokWins: "광장 · 오목 이긴 횟수", bingoWins: "광장 · 빙고 1등 횟수", bingoPlays: "광장 · 빙고 참가 횟수", eggs: "마당 · 주운 달걀 수", cloudDex: "옥상 · 구름 도감 종류", starDex: "옥상 · 별자리 도감 종류", laundry: "옥상 · 빨래 말린 횟수", lessons: "학원 · 수업 들은 횟수", memos: "친구 · 다락방 메모 붙인 횟수", kuji: "광장 · 쿠지 뽑은 횟수", skateLaps: "스케이트장 · 돈 바퀴 수", kitDex: "부엌 · 요리 도감 수", harvest: "뒷마당 · 텃밭 수확 개수", fishDex: "뒷마당 · 연못 도감 종류", fishCaught: "뒷마당 · 낚은 물고기 수", kitCook: "부엌 · 요리한 횟수", merchOrder: "너구리 · 요리 주문 들어준 횟수", cupWins: "뒷마당 · 낚시 대회 1등 횟수", xgiftSent: "크리스마스 · 선물 상자 보낸 수", compost: "부엌 · 만든 퇴비 수", ranchAnimals: "목장 · 키우는 동물 수", truffles: "목장 · 찾은 트러플", kitLunch: "부엌 · 도시락 보낸 횟수", skateGroup: "스케이트장 · 떼 스케이트 성공", skateSnacks: "스케이트장 · 간식 먹은 횟수", eggDex: "마당 · 달걀 도감 종류", gacha: "광장 · 캡슐 뽑기 횟수", figures: "광장 · 모은 피규어 종류", jobs: "알바 · 전체 알바 횟수", job_cafe: "알바 · 카페 알바 횟수", job_flower: "알바 · 꽃집 알바 횟수", job_post: "알바 · 우체국 알바 횟수",
+  adsWatched: "📺 광고 · 끝까지 본 횟수", pwPosts: "📸 포토월 · 네컷 건 횟수", ev_snack: "돌보기 · 간식 준 횟수", ev_pet: "돌보기 · 쓰다듬은 횟수", ev_exercise: "돌보기 · 체조 횟수", ev_harvest: "돌보기 · 화단 수확 횟수", ev_highfive: "돌보기 · 하이파이브 횟수", digs: "마당 · 땅 판 횟수", digDex: "마당 · 발굴 도감 종류", merchantTrades: "마당 · 상인과 거래한 횟수", bugs: "방 · 바퀴벌레 쫓은 횟수", yardEvents: "마당 · 이벤트 성공 횟수", snowman: "마당 · 눈사람 만든 횟수", moonRabbit: "마당 · 달토끼 만난 횟수", flowersSent: "광장 · 꽃 선물한 횟수", dances: "광장 · 춤춘 횟수", groupDance: "광장 · 떼춤 성공 횟수", plazaYoga: "광장 · 아침 요가 참여 횟수", plazaParty: "광장 · 저녁 댄스파티 참여 횟수", plazaFire: "광장 · 불꽃놀이 참여 횟수", omokWins: "광장 · 오목 이긴 횟수", bingoWins: "광장 · 빙고 1등 횟수", bingoPlays: "광장 · 빙고 참가 횟수", eggs: "마당 · 주운 달걀 수", cloudDex: "옥상 · 구름 도감 종류", starDex: "옥상 · 별자리 도감 종류", laundry: "옥상 · 빨래 말린 횟수", lessons: "학원 · 수업 들은 횟수", memos: "친구 · 다락방 메모 붙인 횟수", kuji: "광장 · 쿠지 뽑은 횟수", skateLaps: "스케이트장 · 돈 바퀴 수", kitDex: "부엌 · 요리 도감 수", harvest: "뒷마당 · 텃밭 수확 개수", fishDex: "뒷마당 · 연못 도감 종류", fishCaught: "뒷마당 · 낚은 물고기 수", kitCook: "부엌 · 요리한 횟수", merchOrder: "너구리 · 요리 주문 들어준 횟수", cupWins: "뒷마당 · 낚시 대회 1등 횟수", xgiftSent: "크리스마스 · 선물 상자 보낸 수", compost: "부엌 · 만든 퇴비 수", ranchAnimals: "목장 · 키우는 동물 수", truffles: "목장 · 찾은 트러플", kitLunch: "부엌 · 도시락 보낸 횟수", skateGroup: "스케이트장 · 떼 스케이트 성공", skateSnacks: "스케이트장 · 간식 먹은 횟수", eggDex: "마당 · 달걀 도감 종류", gacha: "광장 · 캡슐 뽑기 횟수", figures: "광장 · 모은 피규어 종류", jobs: "알바 · 전체 알바 횟수", job_cafe: "알바 · 카페 알바 횟수", job_flower: "알바 · 꽃집 알바 횟수", job_post: "알바 · 우체국 알바 횟수",
 };
 const DAY = 86400000;
 const toDate = (ms) => (ms ? new Date(ms - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) : "");
@@ -584,6 +584,7 @@ async function openSec() {
   if (sec === "users") return openUsers();
   if (sec === "kuji") return openKuji();
   if (sec === "feedback") return openFeedback();
+  if (sec === "photowall") return openPhotoWallAdm();
   const S = SECS[sec];
   $("opsTitle").textContent = S.name; $("opsHelp").textContent = S.help;
   try { const s = await db.collection(S.coll).get(); opsData = {}; s.docs.forEach((d) => { opsData[d.id] = d.data(); }); } catch (e) { om("못 불러왔어요 (규칙을 확인해 주세요)"); }
@@ -668,7 +669,7 @@ function fillOps(d, id) {
   $("opsHide").textContent = d.hidden ? "👀 다시 켜기" : "🙈 숨기기";
 }
 function newOps() { opsSel = null; fillOps({}, null); renderOpsList(); }
-$("opsNew").onclick = () => (sec === "words" || sec === "attend" || sec === "merchant" || sec === "users" || sec === "kuji" || sec === "feedback") ? null : newOps();
+$("opsNew").onclick = () => (sec === "words" || sec === "attend" || sec === "merchant" || sec === "users" || sec === "kuji" || sec === "feedback" || sec === "photowall") ? null : newOps();
 function readOps() {
   const S = SECS[sec], d = {};
   for (const [k, , type] of S.fields) {
@@ -917,6 +918,36 @@ const FB_S = { new: "📮 새로 옴", seen: "👀 읽음", done: "✅ 처리함
 let fbRows = [], fbSel = null, fbFilter = "open";
 const fbEsc = (t) => String(t || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fbWhen = (t) => { const d = new Date(t); return (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+// ----- 📸 광장 포토월: 걸린 네컷 보기 · 신고 확인 · 내리기 -----
+let pwaRows = [], pwaFilter = "rep";
+async function openPhotoWallAdm() {
+  $("opsTitle").textContent = "📸 광장 포토월";
+  $("opsHelp").textContent = "광장 포토월에 걸린 네컷이에요 (한 사람당 한 주에 3장 · 월요일에 새 판). 신고가 3번 넘으면 게임에서 자동으로 안 보여요. 이상한 사진은 '숨기기'나 '지우기'를 눌러요.";
+  $("opsBtns").classList.add("hide"); $("opsNew").classList.add("hide"); $("opsForm").innerHTML = "";
+  $("opsList").innerHTML = '<div class="note">불러오는 중…</div>';
+  try { const q = await db.collection("photowall").get(); pwaRows = q.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => (b.at || 0) - (a.at || 0)); }
+  catch (e) { $("opsList").innerHTML = '<div class="note">못 불러왔어요: ' + (e.code || e.message) + "<br>Firebase 규칙에 photowall 칸을 넣었는지 확인해 주세요</div>"; return; }
+  pwaList();
+}
+function pwaList() {
+  const flt = { rep: (d) => (d.reports || 0) > 0 && !d.hidden, week: (d) => d.week === pwaRows[0]?.week, hid: (d) => d.hidden, all: () => true };
+  const rows = pwaRows.filter(flt[pwaFilter]);
+  const chip = (k, l) => '<button class="tab' + (pwaFilter === k ? " on" : "") + '" style="font-size:12px;padding:3px 8px" onclick="pwaFilter=\'' + k + '\';pwaList()">' + l + "</button>";
+  const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  $("opsList").innerHTML = '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px">' + chip("rep", "🚩 신고된 것") + chip("week", "🗓 최근 주") + chip("hid", "🙈 숨긴 것") + chip("all", "전체 " + pwaRows.length) + "</div>" +
+    (rows.map((d) => '<div style="display:flex;gap:8px;align-items:center;padding:6px;border-bottom:1px solid #eee"><img src="' + d.img + '" style="height:90px;border-radius:4px;border:1px solid #ddd">' +
+      '<div style="flex:1;font-size:13px"><b>' + esc(d.nick) + "</b>" + (d.badge ? ' <span style="color:#c98a1b">「' + esc(d.badge) + "」</span>" : "") + '<br><span style="color:#7a8db3">' + esc(d.week) + " 주 · " + new Date(d.at || 0).toLocaleString() + "</span><br>💗 " + (d.likes || 0) + " · 🚩 " + (d.reports || 0) + (d.hidden ? " · 🙈 숨김" : "") +
+      '<div style="margin-top:4px;display:flex;gap:4px"><button onclick="pwaSet(\'' + d.id + '\',' + (!d.hidden) + ')">' + (d.hidden ? "👀 다시 보이기" : "🙈 숨기기") + '</button><button onclick="pwaSet(\'' + d.id + '\',null,true)">🧹 신고 지우기</button><button onclick="pwaDel(\'' + d.id + '\')" style="color:#c0306a">🗑 지우기</button></div></div></div>').join("") || '<div class="note">없어요 🎉</div>');
+}
+async function pwaSet(id, hidden, clearRep) {
+  const d = pwaRows.find((x) => x.id === id); if (!d) return;
+  const up = clearRep ? { reports: 0, reportedBy: {} } : { hidden: !!hidden };
+  try { await db.collection("photowall").doc(id).update(up); Object.assign(d, up); pwaList(); om(clearRep ? "신고를 지웠어요" : hidden ? "숨겼어요 (게임에서 안 보여요)" : "다시 보이게 했어요", true); } catch (e) { om("안 됐어요: " + (e.code || e.message)); }
+}
+async function pwaDel(id) {
+  if (!confirm("이 네컷을 포토월에서 지울까요? (되돌릴 수 없어요)")) return;
+  try { await db.collection("photowall").doc(id).delete(); pwaRows = pwaRows.filter((x) => x.id !== id); pwaList(); om("지웠어요", true); } catch (e) { om("안 됐어요: " + (e.code || e.message)); }
+}
 async function openFeedback() {
   $("opsTitle").textContent = "💬 의견함 · 버그 · 의견";
   $("opsHelp").textContent = "게임 설정 → 💬 의견에서 보낸 것들이에요. 답장을 쓰면 보낸 사람이 게임 켤 때 알림을 받고, '내가 보낸 것'에서 읽어요.";
