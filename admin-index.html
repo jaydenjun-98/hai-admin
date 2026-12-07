@@ -75,11 +75,11 @@ input[type=color]{padding:2px;height:36px}
 </div>
 
 <nav id="nav" style="display:flex;gap:6px;flex-wrap:wrap;padding:12px 20px 0">
-  <button class="tab on" data-sec="shop">🛍 상점</button><button class="tab" data-sec="titles">🏅 칭호</button><button class="tab" data-sec="notices">📢 새 소식</button>
-  <button class="tab" data-sec="coupons">🎫 쿠폰</button><button class="tab" data-sec="events">🎉 이벤트</button><button class="tab" data-sec="words">🔤 끝말 단어</button>
-  <button class="tab" data-sec="liar">🕵️ 라이어</button><button class="tab" data-sec="attend">📅 출석 선물</button><button class="tab" data-sec="merchant">🦝 수상한 상인</button><button class="tab" data-sec="kuji">🎟 쿠지</button><button class="tab" data-sec="users">👀 친구들 현황</button><button class="tab" data-sec="feedback">💬 의견함<span id="fbBadge"></span></button>
+  <button class="tab on" data-sec="today">🏠 오늘</button><button class="tab" data-sec="shop">🛍 상점</button><button class="tab" data-sec="titles">🏅 칭호</button><button class="tab" data-sec="notices">📢 새 소식</button>
+  <button class="tab" data-sec="coupons">🎫 쿠폰</button><button class="tab" data-sec="events">🎉 이벤트</button><button class="tab" data-sec="quests">🎯 미션</button><button class="tab" data-sec="words">🔤 끝말 단어</button>
+  <button class="tab" data-sec="liar">🕵️ 라이어</button><button class="tab" data-sec="attend">📅 출석 선물</button><button class="tab" data-sec="merchant">🦝 수상한 상인</button><button class="tab" data-sec="kuji">🎟 쿠지</button><button class="tab" data-sec="ads">📺 광고</button><button class="tab" data-sec="photowall">📸 포토월</button><button class="tab" data-sec="users">👀 친구들 현황</button><button class="tab" data-sec="usage">📊 사용량</button><button class="tab" data-sec="feedback">💬 의견함<span id="fbBadge"></span></button>
 </nav>
-<main id="shopMain">
+<main id="shopMain" class="hide">
   <section class="card">
     <div class="tabs"><button class="tab on" data-tab="custom">✨ 새로 만든 아이템</button><button class="tab" data-tab="base">🛍 기존 아이템 수정</button></div>
     <input id="search" placeholder="이름으로 찾기">
@@ -133,6 +133,8 @@ input[type=color]{padding:2px;height:36px}
     </div>
   </section>
 </main>
+<main id="usageMain" style="display:none;padding:14px 20px"></main>
+<main id="todayMain" style="display:block;padding:14px 20px"><div id="todayBox" class="note">관리자로 로그인하면 오늘 요약이 보여요</div></main>
 <main id="opsMain" class="hide">
   <section class="card"><div id="opsTitle" style="font-weight:800;margin-bottom:8px"></div><div id="opsList"></div><button class="newbtn" id="opsNew">＋ 새로 만들기</button></section>
   <section class="card"><div id="opsHelp" class="note" style="font-size:13px;margin-bottom:6px"></div><div id="opsForm"></div>
@@ -190,9 +192,9 @@ function say(t, ok) { $("msg").textContent = t; $("msg").style.color = ok ? "#2f
     await loadScript(fb + "firebase-app-compat.js");
     await loadScript(fb + "firebase-auth-compat.js");
     await loadScript(fb + "firebase-firestore-compat.js");
-    for (const f of ["sprites.js", "item-art.js", "items.js", "room-art.js", "data/liar.js"]) await loadScript(GAME_URL + "js/" + f);
-    // 선물 · 상인 · 발굴 옷 · ✈️ 여행 기념품도 보이게 (못 받아도 괜찮아요)
-    for (const f of ["nail-art.js", "gen2.js", "gameseeds.js", "faideco.js", "yard.js", "merchant.js", "merchant-items.js", "merchant-req.js", "kuji.js", "travel-art.js", "xmas.js", "xmas2.js", "veteran.js", "bond.js", "nagne.js"]) { try { await loadScript(GAME_URL + "js/" + f); } catch (e) { /* 괜찮아요 */ } }
+    for (const f of ["sprites.js", "item-art.js", "items.js", "room-art.js", "data/liar.js", "quests-data.js"]) await loadScript(GAME_URL + "js/" + f);
+    // 선물 · 상인 · 발굴 옷 · ✈️ 여행 기념품 · ⛸ 스케이트 세트도 보이게 (못 받아도 괜찮아요)
+    for (const f of ["nail-art.js", "gen2.js", "gameseeds.js", "faideco.js", "yard.js", "merchant.js", "merchant-items.js", "merchant-req.js", "kuji.js", "travel-art.js", "xmas.js", "xmas2.js", "veteran.js", "bond.js", "nagne.js", "skate.js", "outfits.js", "furniture.js", "sets2.js", "season3.js", "admin-extra.js"]) { try { await loadScript(GAME_URL + "js/" + f); } catch (e) { /* 괜찮아요 */ } }
   } catch (e) { $("empty").textContent = "필요한 파일을 못 받았어요: " + e.message; return; }
   firebase.initializeApp(firebaseConfig);
   auth = firebase.auth(); db = firebase.firestore();
@@ -212,6 +214,45 @@ async function afterLogin() {
   $("setup").style.display = isAdmin ? "none" : "block";
   $("rulesText").textContent = rulesFor(user.uid);
   if (isAdmin) try { const f = await db.collection("feedback").where("status", "==", "new").get(); $("fbBadge").textContent = f.size ? " " + f.size : ""; } catch (e) { /* 규칙 아직 없으면 조용히 */ }
+  if (sec === "today") openToday();
+}
+// ---------- 🏠 오늘 요약 (첫 화면) ----------
+async function openToday() {
+  const box = $("todayBox"); box.className = ""; if (!db || !user) { box.innerHTML = '<div class="note">관리자로 로그인하면 오늘 요약이 보여요</div>'; return; }
+  box.innerHTML = '<div class="note">불러오는 중…</div>';
+  const now = Date.now(), td = new Date(), today = td.getFullYear() + "-" + (td.getMonth() + 1) + "-" + td.getDate();
+  const safe = async (f) => { try { return await f(); } catch (e) { return null; } };
+  const [us, fb, ev, uq, pw, pz] = await Promise.all([safe(() => db.collection("users").get()), safe(() => db.collection("feedback").get()), safe(() => db.collection("events").get()), safe(() => db.collection("updateQuests").get()), safe(() => db.collection("photowall").get()), safe(() => db.collection("plaza").get())]);
+  const users = us ? us.docs.map((d) => d.data()).filter((u) => u.nick && !u.moved) : [];
+  const lastAt = (u) => Math.max(u.seenAt || 0, u.updatedAt || 0);
+  const live = users.filter((u) => (u.seenAt || 0) > now - 5 * 60000).sort((a, b) => b.seenAt - a.seenAt);
+  const todayU = users.filter((u) => u.seenDay === today || new Date(lastAt(u)).toDateString() === td.toDateString());
+  const week = users.filter((u) => lastAt(u) > now - 7 * 86400000).length;
+  const bdays = users.filter((u) => u.bdToday === today);
+  const fbNew = fb ? fb.docs.map((d) => d.data()).filter((f) => (f.status || "new") === "new") : [];
+  const events = ev ? ev.docs.map((d) => Object.assign({ id: d.id }, d.data())).filter((e) => !e.deleted && !e.hidden && (!e.start || e.start <= now) && (!e.end || e.end >= now)) : [];
+  const qAdmin = uq ? uq.docs.map((d) => Object.assign({ id: d.id }, d.data())).filter((q) => !q.deleted && !q.hidden && (!q.start || q.start <= now) && (!q.end || q.end >= now)) : [];
+  const qCode = (typeof QUEST_CODE !== "undefined" ? QUEST_CODE : []).filter((q) => (!q.start || q.start <= now) && (!q.end || q.end >= now));
+  const quests = qCode.map((q) => Object.assign({ code: true }, q)).concat(qAdmin);
+  await loadQuestDone(quests.map((q) => q.id));
+  const reports = pw ? pw.docs.map((d) => d.data()).filter((p) => (p.reports || 0) > 0 && !p.hidden).length : 0;
+  const plazaN = pz ? pz.docs.map((d) => d.data()).filter((v) => v.at > now - 60000).length : 0;
+  const soon = events.concat(quests).filter((x) => x.end && x.end - now < 3 * 86400000);
+  const card = (icon, title, big, body, color, go) => '<div class="tcard" style="background:#fff;border:2px solid ' + (color || "#b8c4d8") + ';border-radius:12px;padding:12px 14px;min-width:200px;flex:1;cursor:' + (go ? "pointer" : "default") + '"' + (go ? ' onclick="document.querySelector(\'[data-sec=' + go + ']\').click()"' : "") + '><div style="font-size:13px;color:#5a6a8a;font-weight:700">' + icon + " " + title + '</div><div style="font-size:26px;font-weight:800;color:#2a4a80;margin:2px 0">' + big + '</div><div style="font-size:12px;color:#5a6a8a;line-height:1.5">' + (body || "") + "</div></div>";
+  const dd = (ms) => { const m = Math.max(0, Math.round((ms - now) / 3600000)); return m < 24 ? m + "시간 뒤" : Math.round(m / 24) + "일 뒤"; };
+  box.innerHTML = '<div style="font-weight:800;font-size:18px;margin-bottom:10px">🏠 오늘 요약 <span style="font-size:13px;color:#7a8db3;font-weight:600">' + td.toLocaleDateString() + " · " + td.toLocaleTimeString().slice(0, -3) + ' 기준 <button class="tab" style="font-size:12px;padding:3px 8px;margin-left:6px" onclick="openToday()">↻ 새로고침</button></span></div>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap">' +
+    card("🟢", "지금 접속 중", live.length + "명", live.length ? live.map((u) => "<b>" + u.nick + "</b> " + (u.where || "")).join("<br>") : "지금은 아무도 없어요", "#9ad8b0", "users") +
+    card("📅", "오늘 들어온 사람", todayU.length + "명", (todayU.slice(0, 8).map((u) => u.nick).join(", ") || "아직 없어요") + "<br>이번 주 " + week + "명 · 전체 " + users.length + "명", null, "users") +
+    card("🎂", "오늘 생일", bdays.length + "명", bdays.length ? bdays.map((u) => "<b>" + u.nick + "</b>").join(", ") + " 🎉" : "오늘은 없어요", "#ffc0d8") +
+    card("💬", "의견함 새 글", fbNew.length + "개", fbNew.length ? fbNew.slice(0, 3).map((f) => "· " + String(f.text || f.msg || "").slice(0, 24)).join("<br>") : "새 글이 없어요", fbNew.length ? "#ffd34d" : null, "feedback") +
+    "</div>" +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">' +
+    card("🎯", "진행 중인 미션", quests.length + "개", quests.length ? quests.map((q) => (q.code ? "📜 " : "🎯 ") + (q.title || "") + qDoneTxt(q.id)).join("<br>") : "없어요 · 🎯 미션 탭에서 만들 수 있어요", null, "quests") +
+    card("🎉", "진행 중인 이벤트", events.length + "개", events.length ? events.map((e) => (e.name || "") + (e.end ? " · ~" + toDate(e.end) : "")).join("<br>") : "없어요", null, "events") +
+    card("⏰", "3일 안에 끝나요", soon.length + "개", soon.length ? soon.map((x) => (x.title || x.name || "") + " · " + dd(x.end)).join("<br>") : "급한 건 없어요", soon.length ? "#ff9ab8" : null) +
+    card("📸", "광장 · 포토월", plazaN + "명", "지금 광장에 " + plazaN + "명<br>신고 들어온 네컷 " + reports + "개" + (reports ? " ⚠" : ""), reports ? "#ff9ab8" : null, "photowall") +
+    "</div>";
 }
 function doLogin() { auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch((e) => alert("로그인 실패: " + e.code)); }
 function rulesFor(uid) {
@@ -266,7 +307,7 @@ document.querySelectorAll(".tab").forEach((b) => (b.onclick = () => {
 }));
 $("search").oninput = renderList;
 const isWearSlot = (slot) => !!(SLOTS[slot] && SLOTS[slot].wear);
-function baseItems() { return (typeof ITEMS !== "undefined" ? ITEMS : []).filter((it) => !it.custom && it.slot !== "consumable" && (it.price > 0 || it.travel || it.xmas || (isWearSlot(it.slot) && typeof ITEM_SPRITES !== "undefined" && ITEM_SPRITES[it.id]))); }
+function baseItems() { return (typeof ITEMS !== "undefined" ? ITEMS : []).filter((it) => !it.custom && it.slot !== "consumable" && (it.price > 0 || it.extra || it.travel || it.xmas || it.skate || (isWearSlot(it.slot) && typeof ITEM_SPRITES !== "undefined" && ITEM_SPRITES[it.id]))); }
 function origSpr(id) { const sp = typeof ITEM_SPRITES !== "undefined" && ITEM_SPRITES[id]; return sp ? { x: sp.x || 0, y: sp.y || 0, img: sp.img || (sp.frames && sp.frames[0].img) } : null; }
 function renderList() {
   const q = $("search").value.trim();
@@ -284,7 +325,7 @@ function renderList() {
     const st = r.kind === "custom" ? (d.hidden ? '<span class="st s-off">숨김</span>' : d.releaseAt > Date.now() ? '<span class="st s-ovr">🗓 ' + fmtRelease(d.releaseAt) + ' 공개</span>' : '<span class="st s-on">판매 중</span>') : (o ? '<span class="st s-ovr">수정됨</span>' : "");
     const g = (d.gen || 1) > 1 ? " · " + d.gen + "대부터" : "";
     return '<div class="row' + (sel && sel.id === r.id ? " sel" : "") + '" data-i="' + i + '"><canvas width="40" height="40"></canvas><div class="meta"><b>' + (d.name || "(이름 없음)") +
-      "</b><small>" + (r.kind === "base" && r.d.xmas ? "🎄 어드벤트 선물 · " : r.kind === "base" && r.d.nagne ? "🧳 나그네에게서 · " : r.kind === "base" && r.d.travel ? "✈️ 여행 기념품" + (typeof TRV_SOUV_BY !== "undefined" && TRV_SOUV_BY[r.id] ? " (여행에서 " + TRV_SOUV_BY[r.id].price + "코인)" : " (선물 전용)") + " · " : r.kind === "base" && !(r.d.price > 0) ? "🎁 선물·상인 · " : "") + "💰" + (d.price || 0) + " · 📏" + HEIGHT_STEPS[d.level || 1] + "cm" + g + (d.hidden && r.kind === "base" ? " · 숨김" : "") + "</small></div>" + st + "</div>";
+      "</b><small>" + (r.kind === "base" && r.d.srcTag ? r.d.srcTag + " · " : "") + (r.kind === "base" && r.d.skate ? "⛸ 스케이트장 상점 · " : r.kind === "base" && r.d.chef ? "🍳 부엌 셰프 옷 · " : r.kind === "base" && r.d.xmas ? "🎄 어드벤트 선물 · " : r.kind === "base" && r.d.nagne ? "🧳 나그네에게서 · " : r.kind === "base" && r.d.travel ? "✈️ 여행 기념품" + (typeof TRV_SOUV_BY !== "undefined" && TRV_SOUV_BY[r.id] ? " (여행에서 " + TRV_SOUV_BY[r.id].price + "코인)" : " (선물 전용)") + " · " : r.kind === "base" && !(r.d.price > 0) ? "🎁 선물·상인 · " : "") + "💰" + (d.price || 0) + " · 📏" + HEIGHT_STEPS[d.level || 1] + "cm" + g + (d.hidden && r.kind === "base" ? " · 숨김" : "") + "</small></div>" + st + "</div>";
   }).join("") || '<div class="note">아직 없어요</div>';
   [...$("list").children].forEach((el) => {
     const r = rows[+el.dataset.i]; if (!r) return;
@@ -519,7 +560,7 @@ const STATS = {
   play_anchovy: "멸치잡기 · 플레이 횟수", play_beat: "쑥쑥비트 · 플레이 횟수", play_growrun: "쑥쑥런 · 플레이 횟수", play_stairs: "쑥쑥계단 · 플레이 횟수", play_word: "끝말잇기(하이랑) · 플레이 횟수",
   height: "하이 · 키 (cm)", gen: "하이 · 세대", attend: "하이 · 출석 일수", secrets: "하이 · 찾은 비밀 수", dex: "하이 · 바다 도감 종류",
   friends: "친구 · 친구 수", visits: "친구 · 친구 집 놀러 간 횟수", giftsSent: "친구 · 선물 보낸 횟수", shoutsUsed: "친구 · 확성기 쓴 횟수",
-  ev_snack: "돌보기 · 간식 준 횟수", ev_pet: "돌보기 · 쓰다듬은 횟수", ev_exercise: "돌보기 · 체조 횟수", ev_harvest: "돌보기 · 화단 수확 횟수", ev_highfive: "돌보기 · 하이파이브 횟수", digs: "마당 · 땅 판 횟수", digDex: "마당 · 발굴 도감 종류", merchantTrades: "마당 · 상인과 거래한 횟수", bugs: "방 · 바퀴벌레 쫓은 횟수", yardEvents: "마당 · 이벤트 성공 횟수", snowman: "마당 · 눈사람 만든 횟수", moonRabbit: "마당 · 달토끼 만난 횟수", flowersSent: "광장 · 꽃 선물한 횟수", dances: "광장 · 춤춘 횟수", groupDance: "광장 · 떼춤 성공 횟수", plazaYoga: "광장 · 아침 요가 참여 횟수", plazaParty: "광장 · 저녁 댄스파티 참여 횟수", plazaFire: "광장 · 불꽃놀이 참여 횟수", omokWins: "광장 · 오목 이긴 횟수", bingoWins: "광장 · 빙고 1등 횟수", bingoPlays: "광장 · 빙고 참가 횟수", eggs: "마당 · 주운 달걀 수", cloudDex: "옥상 · 구름 도감 종류", starDex: "옥상 · 별자리 도감 종류", laundry: "옥상 · 빨래 말린 횟수", lessons: "학원 · 수업 들은 횟수", memos: "친구 · 다락방 메모 붙인 횟수", kuji: "광장 · 쿠지 뽑은 횟수", eggDex: "마당 · 달걀 도감 종류", gacha: "광장 · 캡슐 뽑기 횟수", figures: "광장 · 모은 피규어 종류", jobs: "알바 · 전체 알바 횟수", job_cafe: "알바 · 카페 알바 횟수", job_flower: "알바 · 꽃집 알바 횟수", job_post: "알바 · 우체국 알바 횟수",
+  adsWatched: "📺 광고 · 끝까지 본 횟수", pwPosts: "📸 포토월 · 네컷 건 횟수", ev_snack: "돌보기 · 간식 준 횟수", ev_pet: "돌보기 · 쓰다듬은 횟수", ev_exercise: "돌보기 · 체조 횟수", ev_harvest: "돌보기 · 화단 수확 횟수", ev_highfive: "돌보기 · 하이파이브 횟수", digs: "마당 · 땅 판 횟수", digDex: "마당 · 발굴 도감 종류", merchantTrades: "마당 · 상인과 거래한 횟수", bugs: "방 · 바퀴벌레 쫓은 횟수", yardEvents: "마당 · 이벤트 성공 횟수", snowman: "마당 · 눈사람 만든 횟수", moonRabbit: "마당 · 달토끼 만난 횟수", flowersSent: "광장 · 꽃 선물한 횟수", dances: "광장 · 춤춘 횟수", groupDance: "광장 · 떼춤 성공 횟수", plazaYoga: "광장 · 아침 요가 참여 횟수", plazaParty: "광장 · 저녁 댄스파티 참여 횟수", plazaFire: "광장 · 불꽃놀이 참여 횟수", omokWins: "광장 · 오목 이긴 횟수", bingoWins: "광장 · 빙고 1등 횟수", bingoPlays: "광장 · 빙고 참가 횟수", eggs: "마당 · 주운 달걀 수", cloudDex: "옥상 · 구름 도감 종류", starDex: "옥상 · 별자리 도감 종류", laundry: "옥상 · 빨래 말린 횟수", lessons: "학원 · 수업 들은 횟수", memos: "친구 · 다락방 메모 붙인 횟수", kuji: "광장 · 쿠지 뽑은 횟수", skateLaps: "스케이트장 · 돈 바퀴 수", kitDex: "부엌 · 요리 도감 수", harvest: "뒷마당 · 텃밭 수확 개수", fishDex: "뒷마당 · 연못 도감 종류", fishCaught: "뒷마당 · 낚은 물고기 수", kitCook: "부엌 · 요리한 횟수", merchOrder: "너구리 · 요리 주문 들어준 횟수", cupWins: "뒷마당 · 낚시 대회 1등 횟수", xgiftSent: "크리스마스 · 선물 상자 보낸 수", compost: "부엌 · 만든 퇴비 수", ranchAnimals: "목장 · 키우는 동물 수", truffles: "목장 · 찾은 트러플", kitLunch: "부엌 · 도시락 보낸 횟수", skateGroup: "스케이트장 · 떼 스케이트 성공", skateSnacks: "스케이트장 · 간식 먹은 횟수", eggDex: "마당 · 달걀 도감 종류", gacha: "광장 · 캡슐 뽑기 횟수", figures: "광장 · 모은 피규어 종류", jobs: "알바 · 전체 알바 횟수", job_cafe: "알바 · 카페 알바 횟수", job_flower: "알바 · 꽃집 알바 횟수", job_post: "알바 · 우체국 알바 횟수",
 };
 const DAY = 86400000;
 const toDate = (ms) => (ms ? new Date(ms - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) : "");
@@ -535,22 +576,57 @@ const SECS = {
     fields: [["code", "쿠폰 코드 (영문 · 숫자)", "code"], ["who", "🙋 받을 사람 닉네임 (여러 명은 쉼표로 · 비우면 누구나)", "text"], ["kuji", "🎟 쿠지 뽑기권 (장 · 공짜로 뽑고 하루 5번에 안 들어가요)", "number"], ["title", "🏅 칭호 (선택 · 예: 라스트원)", "text"], ["coins", "코인", "number"], ["shouts", "확성기 개수", "number"], ["item", "아이템 (선택)", "item"], ["item2", "아이템 2 (선택)", "item"], ["item3", "아이템 3 (선택)", "item"], ["start", "시작일", "date"], ["end", "끝나는 날", "dateEnd"]],
     label: (d, id) => id, sub: (d) => [d.who ? "🙋 " + d.who : "", d.title ? "🏅 " + d.title : "", d.kuji ? "🎟 뽑기권 " + d.kuji : "", d.coins ? "코인 " + d.coins : "", d.shouts ? "확성기 " + d.shouts : "", [d.item, d.item2, d.item3].filter(Boolean).length ? "아이템 " + [d.item, d.item2, d.item3].filter(Boolean).map(itemName).join(" · ") : "", d.end ? "~" + toDate(d.end) : ""].filter(Boolean).join(" · ") },
   events: { coll: "events", name: "🎉 이벤트", help: "기간 동안 게임에 적용돼요. 코인 배율은 미니게임 보상에, 키 배율은 키가 크는 모든 곳에, 세일은 상점 가격에. 1 = 그대로.",
-    fields: [["name", "이벤트 이름", "text"], ["start", "시작일", "date"], ["end", "끝나는 날", "dateEnd"], ["coinX", "미니게임 코인 배율 (예: 2)", "number"], ["growX", "키 성장 배율 (예: 1.5)", "number"], ["sale", "상점 세일 % (예: 20)", "number"]],
-    label: (d) => d.name || "(이름 없음)", sub: (d) => toDate(d.start) + " ~ " + toDate(d.end) + (d.coinX > 1 ? " · 코인×" + d.coinX : "") + (d.growX > 1 ? " · 키×" + d.growX : "") + (d.sale ? " · " + d.sale + "% 세일" : "") },
+    fields: [["name", "이벤트 이름", "text"], ["start", "시작일", "date"], ["end", "끝나는 날", "dateEnd"], ["coinX", "미니게임 코인 배율 (예: 2)", "number"], ["growX", "키 성장 배율 (예: 1.5)", "number"], ["sale", "상점 세일 % (예: 20)", "number"], ["endAt", "⏰ 끝나는 시각 (몇 시간짜리 이벤트일 때 · 비우면 끝나는 날 밤 12시)", "datetime"], ["energyFree", "⚡ 에너지 무제한 (1 = 켜기 · 0 = 끄기)", "number"]],
+    label: (d) => d.name || "(이름 없음)", sub: (d) => toDate(d.start) + " ~ " + toDate(d.end) + (d.coinX > 1 ? " · 코인×" + d.coinX : "") + (d.growX > 1 ? " · 키×" + d.growX : "") + (d.sale ? " · " + d.sale + "% 세일" : "") + (d.energyFree ? " · ⚡무제한" : "") + (d.endAt ? " · ~" + new Date(d.endAt).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }) : "") },
+  ads: { coll: "ads", name: "📺 광고 (보고 보상 받기)", help: "에너지가 모자랄 때 · 미니게임 끝났을 때 '광고 보기'로 나와요 (한 사람당 하루 3번 · 에너지 +30 · 코인 2배). 여러 개면 돌아가며 나오고, 하나도 없으면 하이 기본 광고가 나와요. 그림은 가로로 긴 그림(16:9)이 제일 예뻐요.",
+    fields: [["title", "광고 이름 (관리용)", "text"], ["img", "광고 그림 (PNG · JPG · 움직이는 GIF)", "image"], ["video", "또는 영상 (MP4 파일 올리기 · 10MB까지 · 있으면 영상이 먼저)", "video"], ["sec", "보는 시간 (초 · 5~30 · 비우면 5초)", "number"], ["link", "「자세히 보기 ↗」 링크 (선택 · https://…)", "text"], ["start", "시작일 (비우면 바로)", "date"], ["end", "끝나는 날 (비우면 계속)", "dateEnd"]],
+    label: (d) => d.title || "(이름 없음)", sub: (d, id) => (d.start || d.end ? toDate(d.start) + " ~ " + toDate(d.end) + " · " : "") + (d.vidN || d.video ? "🎬 영상" : d.img ? "🖼 그림" : "⚠ 그림 없음") + " · " + (d.sec || 5) + "초" + (ADSTATS[id] ? " · 👀 " + (ADSTATS[id].views || 0) + "번 시작 · ✅ " + (ADSTATS[id].done || 0) + "번 끝까지" : "") },
+  quests: { coll: "updateQuests", name: "🎯 업데이트 미션", help: "게임 왼쪽 위에 한 줄로 떠요 (첫날 할 일 밑). 누르면 '보낼 곳'으로 가고, 다 하면 코인을 받아요. 한 사람당 한 번. 기간이 지나면 저절로 사라져요. 아래에 게임에 원래 들어 있는 미션도 보여요.",
+    fields: [["title", "미션 문구 (예: 새 기능: 낚시 3번 해 보기)", "text"], ["ev", "무엇을 하면 완료", "ev"], ["n", "몇 번 (비우면 1번)", "number"], ["coins", "보상 코인", "number"], ["go", "누르면 보낼 곳", "go"], ["start", "시작일 (비우면 바로)", "date"], ["end", "끝나는 날 (비우면 계속)", "dateEnd"]],
+    label: (d) => "📢 " + (d.title || "(문구 없음)"), sub: (d, id) => (typeof QUEST_EVENTS !== "undefined" && QUEST_EVENTS[d.ev] || d.ev || "?") + " " + (d.n || 1) + "번 · 🪙" + (d.coins || 0) + (d.start || d.end ? " · " + toDate(d.start) + " ~ " + toDate(d.end) : "") + qDoneTxt(id) },
   liar: { coll: "liarTopics", name: "🕵️ 라이어 주제 · 제시어", help: "있는 주제에 단어를 더하거나 빼고, 새 주제도 만들 수 있어요. 단어는 띄어쓰기나 줄바꿈으로 구분 (한글 명사 2글자 이상). 4개 미만인 주제는 게임에서 빠져요.",
     fields: [["topicId", "주제", "topic"], ["name", "새 주제 이름 (새 주제일 때만)", "text"], ["icon", "새 주제 아이콘 (이모지)", "text"], ["add", "더할 단어", "lines"], ["remove", "뺄 단어", "lines"]],
     label: (d) => topicName(d.topicId) || d.name || "새 주제", sub: (d) => "+" + countW(d.add) + " · -" + countW(d.remove) },
 };
+let ADSTATS = {}, QDONE = {};
+async function loadQuestDone(ids) { // 📊 미션마다 몇 명 완료 (updateQuests/{id}/done)
+  for (const id of ids) { try { const q = await db.collection("updateQuests").doc(id).collection("done").get(); QDONE[id] = q.docs.map((d) => d.data()); } catch (e) { QDONE[id] = null; } }
+  if (sec === "quests") renderOpsList();
+}
+const qDoneTxt = (id) => (QDONE[id] === undefined ? "" : QDONE[id] === null ? " · 완료 ? (규칙 확인)" : " · ✅ 완료 " + QDONE[id].length + "명");
+// 👤 광고별: 누가 · 몇 번 · 날짜별 (adViews/광고_uid)
+async function loadAdViews(id) {
+  const box = $("adViewsBox"); if (!box) return; box.innerHTML = '<div class="note">👤 본 사람 불러오는 중…</div>';
+  let rows = [];
+  try { const q = await db.collection("adViews").where("ad", "==", id).get(); rows = q.docs.map((d) => d.data()); } catch (e) { box.innerHTML = '<div class="note">못 불러왔어요 (Firebase 규칙을 확인해 주세요): ' + (e.code || e.message) + "</div>"; return; }
+  if (opsSel !== id) return;
+  const sum = (k) => rows.reduce((a, r) => a + (r[k] || 0), 0);
+  const days = {}; rows.forEach((r) => { for (const d in r.days || {}) { days[d] = days[d] || { v: 0, d: 0 }; days[d].v += r.days[d].v || 0; days[d].d += r.days[d].d || 0; } });
+  const L = []; for (let i = 13; i >= 0; i--) { const t = new Date(Date.now() - i * 86400000), k = t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0"); L.push([k, days[k] || { v: 0, d: 0 }]); }
+  const mx = Math.max(1, ...L.map(([, x]) => x.v));
+  const bars = '<div style="display:flex;align-items:flex-end;gap:3px;height:90px;margin:8px 0 2px">' + L.map(([k, x]) => '<div title="' + k + " · 시작 " + x.v + " · 끝까지 " + x.d + '" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%"><div style="background:#ffd34d;height:' + (x.v / mx * 100) + '%;border-radius:3px 3px 0 0;position:relative"><div style="position:absolute;bottom:0;left:0;right:0;background:#2f9e6e;height:' + (x.v ? x.d / x.v * 100 : 0) + '%;border-radius:3px 3px 0 0"></div></div></div>').join("") + "</div>" +
+    '<div style="display:flex;gap:3px;font-size:10px;color:#7a8db3">' + L.map(([k]) => '<div style="flex:1;text-align:center">' + (+k.slice(8)) + "</div>").join("") + "</div>" +
+    '<div style="font-size:11px;color:#7a8db3;margin-top:4px">🟨 시작 · 🟩 끝까지 (최근 14일 · 막대에 마우스를 올리면 숫자)</div>';
+  rows.sort((a, b) => (b.views || 0) - (a.views || 0) || (b.last || 0) - (a.last || 0));
+  const list = rows.map((r) => '<tr style="border-bottom:1px solid #eee"><td style="padding:4px 2px"><b>' + (r.nick || "하이") + '</b></td><td style="text-align:right">' + (r.views || 0) + '번</td><td style="text-align:right;color:#2f9e6e">' + (r.done || 0) + '번</td><td style="text-align:right;color:#c98a1b">⚡' + (r.energy || 0) + " · 🪙" + (r.coin || 0) + '</td><td style="text-align:right;color:#7a8db3;font-size:11px">' + (r.last ? new Date(r.last).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "") + "</td></tr>").join("");
+  box.innerHTML = '<b style="font-size:14px">👤 이 광고를 본 사람</b>' +
+    '<div class="note" style="font-size:13px;margin-top:6px">👥 ' + rows.length + "명 · 👀 시작 " + sum("views") + "번 · ✅ 끝까지 " + sum("done") + "번 (⚡ 에너지 " + sum("energy") + " · 🪙 코인 2배 " + sum("coin") + ")</div>" + bars +
+    (rows.length ? '<table style="width:100%;font-size:12px;border-collapse:collapse;margin-top:10px"><tr style="color:#7a8db3;font-size:11px"><td>닉네임</td><td style="text-align:right">시작</td><td style="text-align:right">끝까지</td><td style="text-align:right">보상</td><td style="text-align:right">마지막</td></tr>' + list + "</table>" : '<div class="note">아직 본 사람이 없어요</div>');
+}
 const countW = (s) => String(s || "").split(/[\s,]+/).filter(Boolean).length;
 const itemName = (id) => (typeof custom !== "undefined" && custom && custom[id] && custom[id].name) || ((typeof ITEMS !== "undefined" && ITEMS.find((i) => i.id === id)) || { name: id }).name;
 const topicName = (id) => ((typeof LIAR_TOPICS !== "undefined" && LIAR_TOPICS.find((t) => t.id === id)) || {}).name;
-let sec = "shop", opsData = {}, opsSel = null;
+let sec = "today", opsData = {}, opsSel = null;
 
 document.querySelectorAll("#nav .tab").forEach((b) => (b.onclick = () => {
-  sec = b.dataset.sec;
+  sec = b.dataset.sec; renderOpsList.qLoaded = false;
   document.querySelectorAll("#nav .tab").forEach((x) => x.classList.toggle("on", x === b));
   $("shopMain").classList.toggle("hide", sec !== "shop");
-  $("opsMain").classList.toggle("hide", sec === "shop");
+  $("opsMain").classList.toggle("hide", sec === "shop" || sec === "today" || sec === "usage");
+  $("todayMain").style.display = sec === "today" ? "block" : "none";
+  $("usageMain").style.display = sec === "usage" ? "block" : "none";
+  if (sec === "today") return openToday();
+  if (sec === "usage") return openUsage();
   if (sec !== "shop") openSec();
 }));
 function om(t, ok) { $("opsMsg").textContent = t; $("opsMsg").style.color = ok ? "#2f9e6e" : "#e0457b"; }
@@ -561,9 +637,11 @@ async function openSec() {
   if (sec === "users") return openUsers();
   if (sec === "kuji") return openKuji();
   if (sec === "feedback") return openFeedback();
+  if (sec === "photowall") return openPhotoWallAdm();
   const S = SECS[sec];
   $("opsTitle").textContent = S.name; $("opsHelp").textContent = S.help;
   try { const s = await db.collection(S.coll).get(); opsData = {}; s.docs.forEach((d) => { opsData[d.id] = d.data(); }); } catch (e) { om("못 불러왔어요 (규칙을 확인해 주세요)"); }
+  if (sec === "ads") { try { const st = await db.collection("adStats").get(); ADSTATS = {}; st.docs.forEach((d) => { ADSTATS[d.id] = d.data(); }); } catch (e) { /* 아직 없어요 */ } }
   renderOpsList(); newOps();
 }
 // 게임에 원래 있는 칭호 (코드에 들어 있어서 여기선 보기만)
@@ -574,11 +652,25 @@ const BASE_TITLES = [
   ["🪜 쑥쑥계단", "우주 탐험가 (500계단) · 달나라 여행자 (1000계단)"],
   ["🏠 꾸미기 세트", "딸기 공주 · 구름 위 하이 · 상큼 레몬"],
   ["👨‍👩‍👧 하이 세대", "하이 가문 (5대) · 하이 왕조 (10대)"],
+  ["⛸ 스케이트장 (12~2월)", "얼음 공주 · 핑크 피겨 요정 · 별밤 스케이터 · 크리스마스 요정 · 무지개 은반 (색깔 세트) · 은반의 요정 (100바퀴) · 얼음판 기차놀이 (떼 스케이트 10번) · 핫초코 중독 (간식 20번)"],
+  ["🐾 동물 인형옷 세트", "포근 곰돌이 · 깡총 토끼 · 냥냥 펀치 · 쿵쾅 공룡 (인형옷 + 소품 3개)"],
+  ["🥕🎣 뒷마당", "꼬마 농부 (첫 수확) · 텃밭 대장 (수확 100개) · 연못 낚시왕 (연못 도감 50종)"],
+  ["🍳 부엌", "꼬마 셰프 (셰프 세트 4개) · 동네 셰프 (도감 10종) · 요리 박사 (20종) · 전설의 주방장 (30종) · 불꽃 요리사 (까만 덩어리 10번) · 도시락 배달부 (도시락 30번)"],
   ["그 밖", "100일 단짝 (출석 100일) · 파이의 단짝 (파이 ♥100) · 메리 하이마스 (12월 25일) · 땅속 탐험가 (발굴 도감 30종) · 상인의 단골 (단골 도장 10개)"],
 ];
 function baseTitlesHtml() {
-  return '<div style="margin-top:14px;padding-top:10px;border-top:2px dashed #b8c4d8"><b style="font-size:13px">📜 원래 있는 칭호 (29개 · 보기만)</b>' +
+  return '<div style="margin-top:14px;padding-top:10px;border-top:2px dashed #b8c4d8"><b style="font-size:13px">📜 원래 있는 칭호 (보기만)</b>' +
     BASE_TITLES.map(([g, t]) => '<div style="font-size:12px;margin-top:6px"><b>' + g + '</b><br><span style="color:#5a6a8a">' + t + "</span></div>").join("") + "</div>";
+}
+// 📋 게임에 원래 들어 있는 미션 (보기만 · quests-data.js)
+function codeQuestsHtml() {
+  if (typeof QUEST_FIRSTDAY === "undefined") return '<div class="note" style="margin-top:12px">게임 미션 목록을 못 불러왔어요 (게임 주소 확인)</div>';
+  const ev = (e) => (QUEST_EVENTS[e] || e), dt = (ms) => (ms ? toDate(ms) : "");
+  const box = (t, h) => '<div style="margin-top:12px;padding-top:10px;border-top:2px dashed #b8c4d8"><b style="font-size:13px">' + t + "</b>" + h + "</div>";
+  const li = (a, b) => '<div style="font-size:12px;margin-top:5px"><b>' + a + '</b><br><span style="color:#5a6a8a">' + b + "</span></div>";
+  return box("📜 코드에 들어 있는 업데이트 미션 (보기만)", QUEST_CODE.map((q) => li("📢 " + q.title, ev(q.ev) + " " + (q.n || 1) + "번 · 🪙" + q.coins + " · " + dt(q.start) + " ~ " + dt(q.end) + (q.go ? " · 보낼 곳: " + (QUEST_GO[q.go] || q.go) : "") + qDoneTxt(q.id) + (QDONE[q.id] && QDONE[q.id].length ? '<br><span style="color:#2f9e6e">' + QDONE[q.id].map((x) => x.nick).join(", ") + "</span>" : ""))).join("")) +
+    box("🌱 첫날 할 일 (처음 하는 사람만 · 보기만)", QUEST_FIRSTDAY.map((s, i) => li((i + 1) + ". " + s.name, "파이: " + s.fai)).join("") + li("🎁 다 하면", QUEST_FIRSTDAY_REWARD)) +
+    box("📍 장소 첫 미션 (처음 하는 사람 · 장소가 열리면 · 🪙" + QUEST_PLACE_COINS + " · 보기만)", Object.keys(QUEST_PLACE).map((k) => li(QUEST_PLACE[k].place + ": " + QUEST_PLACE[k].name, "열리는 때: " + QUEST_PLACE[k].when)).join(""));
 }
 function renderOpsList() {
   const S = SECS[sec];
@@ -586,6 +678,7 @@ function renderOpsList() {
   $("opsList").innerHTML = ids.map((id) => { const d = opsData[id];
     return '<div class="row' + (opsSel === id ? " sel" : "") + '" data-id="' + id + '"><div class="meta"><b>' + S.label(d, id) + "</b><small>" + S.sub(d, id) + "</small></div>" + (d.hidden ? '<span class="st s-off">숨김</span>' : '<span class="st s-on">켜짐</span>') + "</div>"; }).join("") || '<div class="note">아직 없어요</div>';
   if (sec === "titles") $("opsList").innerHTML = '<div class="note" style="font-weight:700">✨ 관리자가 만든 칭호</div>' + $("opsList").innerHTML + baseTitlesHtml();
+  if (sec === "quests") { $("opsList").innerHTML = '<div class="note" style="font-weight:700">✨ 관리자가 만든 미션</div>' + $("opsList").innerHTML + codeQuestsHtml(); if (!renderOpsList.qLoaded) { renderOpsList.qLoaded = true; loadQuestDone(ids.concat(typeof QUEST_CODE !== "undefined" ? QUEST_CODE.map((q) => q.id) : [])); } }
   [...$("opsList").querySelectorAll(".row")].forEach((el) => (el.onclick = () => { opsSel = el.dataset.id; fillOps(opsData[opsSel], opsSel); renderOpsList(); }));
 }
 function fieldHtml(f, v) {
@@ -597,10 +690,15 @@ function fieldHtml(f, v) {
       all.map((it) => '<label data-n="' + it.name + '" style="display:flex;align-items:center;gap:6px;font-weight:400;margin:2px 0"><input type="checkbox" value="' + it.id + '" style="width:auto"' + (sel.includes(it.id) ? " checked" : "") + "> " + it.name + ' <small style="color:#8a96b0">' + it.tag + "</small></label>").join("") + "</div>";
     return "<label>" + label + "</label>" + inp;
   }
-  if (type === "stat") inp = '<select id="f_' + k + '">' + Object.keys(STATS).map((s) => '<option value="' + s + '"' + (v === s ? " selected" : "") + ">" + STATS[s] + "</option>").join("") + '<option value="set"' + (v === "set" ? " selected" : "") + '>🎁 세트 · 아이템 전부 모으기</option></select>';
+  if (type === "ev") inp = '<select id="f_' + k + '">' + Object.keys(typeof QUEST_EVENTS !== "undefined" ? QUEST_EVENTS : {}).map((e) => '<option value="' + e + '"' + (v === e ? " selected" : "") + ">" + QUEST_EVENTS[e] + "</option>").join("") + "</select>";
+  else if (type === "go") inp = '<select id="f_' + k + '">' + Object.keys(typeof QUEST_GO !== "undefined" ? QUEST_GO : { "": "(안 보내요)" }).map((g) => '<option value="' + g + '"' + ((v || "") === g ? " selected" : "") + ">" + QUEST_GO[g] + "</option>").join("") + "</select>";
+  else if (type === "stat") inp = '<select id="f_' + k + '">' + Object.keys(STATS).map((s) => '<option value="' + s + '"' + (v === s ? " selected" : "") + ">" + STATS[s] + "</option>").join("") + '<option value="set"' + (v === "set" ? " selected" : "") + '>🎁 세트 · 아이템 전부 모으기</option></select>';
   else if (type === "item") inp = '<select id="f_' + k + '"><option value="">(없음)</option>' + setItemChoices().map((i) => '<option value="' + i.id + '"' + (v === i.id ? " selected" : "") + ">" + i.name + " (" + i.tag + ")</option>").join("") + "</select>";
   else if (type === "topic") inp = '<select id="f_' + k + '"><option value="">✨ 새 주제 만들기</option>' + (LIAR_TOPICS || []).map((t) => '<option value="' + t.id + '"' + (v === t.id ? " selected" : "") + ">" + (t.icon || "") + " " + t.name + " (" + t.words.length + ")</option>").join("") + "</select>";
+  else if (type === "image") inp = '<img id="f_' + k + '_pv" style="max-width:100%;max-height:150px;display:none;border:2px solid #b8c4d8;border-radius:8px;margin-bottom:6px;background:#eee"><input type="file" accept="image/*" id="f_' + k + '_file"><input type="hidden" id="f_' + k + '">';
+  else if (type === "video") inp = '<input type="file" accept="video/mp4,video/webm" id="f_' + k + '_file"><div id="f_' + k + '_st" class="note" style="margin-top:4px"></div><video id="f_' + k + '_pv" controls muted style="max-width:100%;max-height:150px;display:none;margin-top:6px;border-radius:8px"></video><input type="hidden" id="f_' + k + '">';
   else if (type === "lines") inp = '<textarea id="f_' + k + '" rows="6" style="width:100%;padding:8px;border:2px solid #b8c4d8;border-radius:8px;font:inherit;color:#2a4a80">' + (v || "") + "</textarea>";
+  else if (type === "datetime") { const t = v ? new Date(v - new Date(v).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ""; inp = '<input type="datetime-local" id="f_' + k + '" value="' + t + '">'; }
   else if (type === "date" || type === "dateEnd") inp = '<input type="date" id="f_' + k + '" value="' + toDate(v) + '">';
   else inp = '<input id="f_' + k + '" type="' + (type === "number" ? "number" : "text") + '" value="' + (v == null ? "" : String(v).replace(/"/g, "&quot;")) + '">';
   return "<label>" + label + "</label>" + inp;
@@ -608,7 +706,7 @@ function fieldHtml(f, v) {
 // 세트에 넣을 수 있는 아이템: 관리자가 만든 것 + 게임에 원래 있는 것
 function setItemChoices() {
   const out = Object.keys(custom || {}).filter((id) => !custom[id].deleted).map((id) => ({ id, name: custom[id].name || id, tag: "✨ 새로 만든" }));
-  for (const it of (typeof ITEMS !== "undefined" ? ITEMS : [])) if (!it.custom && it.slot !== "consumable" && !out.find((o) => o.id === it.id)) out.push({ id: it.id, name: it.name, tag: it.travel ? "✈️ 여행" : it.xmas ? "🎄 어드벤트" : it.nagne ? "🧳 나그네" : it.price > 0 ? "상점" : "선물·상인" });
+  for (const it of (typeof ITEMS !== "undefined" ? ITEMS : [])) if (!it.custom && it.slot !== "consumable" && !out.find((o) => o.id === it.id)) out.push({ id: it.id, name: it.name, tag: it.skate ? "⛸ 스케이트장" : it.chef ? "🍳 부엌" : it.travel ? "✈️ 여행" : it.xmas ? "🎄 어드벤트" : it.nagne ? "🧳 나그네" : it.price > 0 ? "상점" : "선물·상인" });
   return out;
 }
 function fillOps(d, id) {
@@ -616,10 +714,35 @@ function fillOps(d, id) {
   $("opsForm").innerHTML = S.fields.map((f) => fieldHtml(f, f[0] === S.idField ? id : d[f[0]])).join("");
   if ($("f_items_q")) $("f_items_q").oninput = () => { const q = $("f_items_q").value.trim(); [...$("f_items").children].forEach((l) => (l.style.display = !q || l.dataset.n.includes(q) ? "flex" : "none")); };
   if (S.idField && id) $("f_" + S.idField).disabled = true;
+  if (sec === "ads") { $("opsForm").insertAdjacentHTML("beforeend", '<div id="adViewsBox" style="margin-top:16px;padding-top:12px;border-top:2px dashed #b8c4d8"></div>'); if (id) loadAdViews(id); else $("adViewsBox").innerHTML = '<div class="note">저장하면 여기에 누가 봤는지 나와요</div>'; }
+  for (const [k, , type] of S.fields) if (type === "video") { // 🎬 MP4: 고르면 저장할 때 조각내서 올려요
+    window.ADVID_FILE = null; const st = $("f_" + k + "_st"), pv = $("f_" + k + "_pv"), fi = $("f_" + k + "_file"); $("f_" + k).value = d[k] || "";
+    st.textContent = d.vidN ? "🎬 올린 영상이 있어요 (" + (Math.round((d.vidSize || 0) / 10485.76) / 100) + "MB) · 바꾸려면 새 파일을 골라요" : d.video ? "🎬 영상 주소: " + d.video : "영상이 없으면 그림이 나와요";
+    fi.onchange = () => { const f = fi.files[0]; if (!f) return; if (f.size > 10 * 1024 * 1024) { fi.value = ""; return om("영상이 너무 커요 (10MB까지) · 짧게 자르거나 줄여 주세요"); }
+      window.ADVID_FILE = f; pv.src = URL.createObjectURL(f); pv.style.display = "block"; st.textContent = "✅ " + f.name + " (" + (Math.round(f.size / 10485.76) / 100) + "MB) · 저장을 누르면 올라가요"; };
+  }
+  for (const [k, , type] of S.fields) if (type === "image") { // 🖼 그림 올리기: GIF는 그대로 · 나머지는 줄여서
+    const hid = $("f_" + k), pv = $("f_" + k + "_pv"), fi = $("f_" + k + "_file"); hid.value = d[k] || ""; if (d[k]) { pv.src = d[k]; pv.style.display = "block"; }
+    fi.onchange = () => { const f = fi.files[0]; if (!f) return; const rd = new FileReader();
+      rd.onload = () => {
+        if (f.type === "image/gif") { if (f.size > 700000) return om("GIF가 너무 커요 (700KB까지) · 더 작게 줄여서 올려 주세요"); hid.value = rd.result; pv.src = rd.result; pv.style.display = "block"; return om("GIF를 올렸어요 · 저장을 눌러 주세요", true); }
+        const im = new Image(); im.onload = () => { const sc = Math.min(1, 800 / im.width), c = document.createElement("canvas"); c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc); const g = c.getContext("2d"); g.fillStyle = "#ffffff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+          let q = 0.88, url = c.toDataURL("image/jpeg", q); while (url.length > 800000 && q > 0.4) { q -= 0.12; url = c.toDataURL("image/jpeg", q); }
+          hid.value = url; pv.src = url; pv.style.display = "block"; om("그림을 올렸어요 · 저장을 눌러 주세요", true); };
+        im.src = rd.result; };
+      rd.readAsDataURL(f); };
+  }
   $("opsHide").textContent = d.hidden ? "👀 다시 켜기" : "🙈 숨기기";
+  if (sec === "quests") { // 👀 게임에서 이렇게 떠요
+    $("opsForm").insertAdjacentHTML("afterbegin", '<div style="margin-bottom:12px"><div class="note" style="margin:0 0 4px">👀 게임 화면에서 이렇게 떠요 (왼쪽 위 · 첫날 할 일 밑)</div><div style="background:#fdf2e4;border:2px solid #e8d6b8;border-radius:10px;padding:10px;position:relative;height:64px;overflow:hidden"><div style="position:absolute;left:10px;top:6px;font:700 12px sans-serif;color:#8a9ab8">아기 하이</div><div id="qPrev" style="position:absolute;left:10px;top:26px;display:inline-flex;gap:3px"></div></div></div>');
+    const upd = () => { const t = ($("f_title") || {}).value || "(미션 문구)", n = +(($("f_n") || {}).value || 1), c = +(($("f_coins") || {}).value || 0), go = ($("f_go") || {}).value;
+      const label = "📢 " + t + (n > 1 ? " 0/" + n : "") + (c ? " · 🪙" + c : "") + (go ? " ▸" : "");
+      $("qPrev").innerHTML = '<span style="display:inline-block;background:#e6f3ff;border:2px solid #2a2030;padding:2px 8px;font:700 12px sans-serif;color:#2a5aa8;white-space:nowrap;max-width:440px;overflow:hidden;text-overflow:ellipsis">' + label.replace(/</g, "&lt;") + '</span><span style="display:inline-block;background:#f4f4f8;border:2px solid #2a2030;padding:2px 6px;font:700 12px sans-serif;color:#8a8a9a">✕</span>'; };
+    ["f_title", "f_n", "f_coins", "f_go"].forEach((k) => { const el = $(k); if (el) { el.oninput = upd; el.onchange = upd; } }); upd();
+  }
 }
 function newOps() { opsSel = null; fillOps({}, null); renderOpsList(); }
-$("opsNew").onclick = () => (sec === "words" || sec === "attend" || sec === "merchant" || sec === "users" || sec === "kuji" || sec === "feedback") ? null : newOps();
+$("opsNew").onclick = () => (sec === "words" || sec === "attend" || sec === "merchant" || sec === "users" || sec === "kuji" || sec === "feedback" || sec === "photowall") ? null : newOps();
 function readOps() {
   const S = SECS[sec], d = {};
   for (const [k, , type] of S.fields) {
@@ -627,9 +750,11 @@ function readOps() {
     if (type === "number") d[k] = el.value === "" ? 0 : +el.value;
     else if (type === "date") d[k] = fromDate(el.value, false);
     else if (type === "dateEnd") d[k] = fromDate(el.value, true);
+    else if (type === "datetime") d[k] = el.value ? new Date(el.value).getTime() : 0;
     else if (type === "items") d[k] = [...el.querySelectorAll("input:checked")].map((c) => c.value);
     else d[k] = el.value.trim();
   }
+  if (d.endAt) { d.end = d.endAt; if (!d.start) d.start = Date.now() - 60000; } // ⏰ 시각으로 끝나는 이벤트
   return d;
 }
 async function saveOps(extra) {
@@ -643,6 +768,18 @@ async function saveOps(extra) {
   const old = opsData[id] || {};
   d.at = old.at || Date.now(); d.updatedAt = Date.now();
   if (d.hidden === undefined) d.hidden = !!old.hidden;
+  if (sec === "ads") { // 🎬 영상 조각 올리기 (adVideos/광고_번호) · 옛 정보는 그대로
+    if (old.vidN && !window.ADVID_FILE) { d.vidN = old.vidN; d.vidType = old.vidType; d.vidSize = old.vidSize; }
+    if (window.ADVID_FILE) {
+      const f = window.ADVID_FILE; om("🎬 영상 올리는 중… 창을 닫지 마세요");
+      const b64 = await new Promise((ok) => { const rd = new FileReader(); rd.onload = () => ok(String(rd.result).split(",")[1]); rd.readAsDataURL(f); });
+      const CH = 900000, n = Math.ceil(b64.length / CH);
+      try { for (let i = 0; i < n; i++) { om("🎬 영상 올리는 중… " + (i + 1) + "/" + n); await db.collection("adVideos").doc(id + "_" + i).set({ d: b64.slice(i * CH, (i + 1) * CH), i, n }); }
+        for (let i = n; i < (old.vidN || 0); i++) await db.collection("adVideos").doc(id + "_" + i).delete().catch(() => {});
+      } catch (e) { return om("영상이 안 올라갔어요: " + (e.code || e.message) + " · Firebase 규칙을 확인해 주세요"); }
+      d.vidN = n; d.vidType = f.type || "video/mp4"; d.vidSize = f.size; d.vidAt = Date.now(); window.ADVID_FILE = null;
+    }
+  }
   try { await db.collection(S.coll).doc(id).set(d); opsData[id] = d; opsSel = id; renderOpsList(); fillOps(d, id); om("저장했어요! 게임에 곧 반영돼요 (켜 둔 게임은 최대 10분)", true); }
   catch (e) { om("저장이 안 됐어요: " + (e.code || e.message)); }
 }
@@ -770,6 +907,7 @@ const KUJI_SER = {
   raccoon: { theme: "🦝 너구리의 보따리", nm: { A: "왕 너구리 인형", B: "너구리 벽지", C: "너구리 꼬리 러그", D: "너구리 쿠션 · 보따리", E: "스티커 · 씨앗 · 확성기", F: "뱃지 · 우유 · 간식 쿠폰" }, last: "너구리 인형옷" },
   xmas: { theme: "🎄 삼총사의 크리스마스", nm: { A: "삼총사 썰매", B: "삼총사 벽지", C: "크리스마스 체크 러그", D: "스노우볼 · 리스", E: "스티커 · 씨앗 · 확성기", F: "뱃지 · 우유 · 간식 쿠폰" }, last: "루돌프 인형옷" },
   nagne: { theme: "🧳 수상한 나그네", nm: { A: "왕 나그네 인형", B: "나그네 벽지", C: "누더기 패치워크 러그", D: "나그네 쿠션 · 호롱불", E: "스티커 · 씨앗 · 확성기", F: "뱃지 · 우유 · 간식 쿠폰" }, last: "나그네 인형옷" },
+  dusik: { theme: "⛏ 두식이네 광산", nm: { A: "왕 두식이 인형", B: "두식이네 굴 벽지", C: "광산 수레 러그", D: "두식이 쿠션 · 광산 랜턴", E: "스티커 · 씨앗 · 확성기", F: "뱃지 · 우유 · 간식 쿠폰" }, last: "두더지 인형옷" },
 };
 const kujiMD = (ms) => (ms ? new Date(ms).toLocaleDateString() : "?");
 function kujiSummary(b) { // 지난 기록으로 옮길 한 줄 (A·B·C 당첨자 · 라스트원)
@@ -853,6 +991,36 @@ const FB_S = { new: "📮 새로 옴", seen: "👀 읽음", done: "✅ 처리함
 let fbRows = [], fbSel = null, fbFilter = "open";
 const fbEsc = (t) => String(t || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fbWhen = (t) => { const d = new Date(t); return (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+// ----- 📸 광장 포토월: 걸린 네컷 보기 · 신고 확인 · 내리기 -----
+let pwaRows = [], pwaFilter = "rep";
+async function openPhotoWallAdm() {
+  $("opsTitle").textContent = "📸 광장 포토월";
+  $("opsHelp").textContent = "광장 포토월에 걸린 네컷이에요 (한 사람당 한 주에 3장 · 월요일에 새 판). 신고가 3번 넘으면 게임에서 자동으로 안 보여요. 이상한 사진은 '숨기기'나 '지우기'를 눌러요.";
+  $("opsBtns").classList.add("hide"); $("opsNew").classList.add("hide"); $("opsForm").innerHTML = "";
+  $("opsList").innerHTML = '<div class="note">불러오는 중…</div>';
+  try { const q = await db.collection("photowall").get(); pwaRows = q.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => (b.at || 0) - (a.at || 0)); }
+  catch (e) { $("opsList").innerHTML = '<div class="note">못 불러왔어요: ' + (e.code || e.message) + "<br>Firebase 규칙에 photowall 칸을 넣었는지 확인해 주세요</div>"; return; }
+  pwaList();
+}
+function pwaList() {
+  const flt = { rep: (d) => (d.reports || 0) > 0 && !d.hidden, week: (d) => d.week === pwaRows[0]?.week, hid: (d) => d.hidden, all: () => true };
+  const rows = pwaRows.filter(flt[pwaFilter]);
+  const chip = (k, l) => '<button class="tab' + (pwaFilter === k ? " on" : "") + '" style="font-size:12px;padding:3px 8px" onclick="pwaFilter=\'' + k + '\';pwaList()">' + l + "</button>";
+  const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  $("opsList").innerHTML = '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px">' + chip("rep", "🚩 신고된 것") + chip("week", "🗓 최근 주") + chip("hid", "🙈 숨긴 것") + chip("all", "전체 " + pwaRows.length) + "</div>" +
+    (rows.map((d) => '<div style="display:flex;gap:8px;align-items:center;padding:6px;border-bottom:1px solid #eee"><img src="' + d.img + '" style="height:90px;border-radius:4px;border:1px solid #ddd">' +
+      '<div style="flex:1;font-size:13px"><b>' + esc(d.nick) + "</b>" + (d.badge ? ' <span style="color:#c98a1b">「' + esc(d.badge) + "」</span>" : "") + '<br><span style="color:#7a8db3">' + esc(d.week) + " 주 · " + new Date(d.at || 0).toLocaleString() + "</span><br>💗 " + (d.likes || 0) + " · 🚩 " + (d.reports || 0) + (d.hidden ? " · 🙈 숨김" : "") +
+      '<div style="margin-top:4px;display:flex;gap:4px"><button onclick="pwaSet(\'' + d.id + '\',' + (!d.hidden) + ')">' + (d.hidden ? "👀 다시 보이기" : "🙈 숨기기") + '</button><button onclick="pwaSet(\'' + d.id + '\',null,true)">🧹 신고 지우기</button><button onclick="pwaDel(\'' + d.id + '\')" style="color:#c0306a">🗑 지우기</button></div></div></div>').join("") || '<div class="note">없어요 🎉</div>');
+}
+async function pwaSet(id, hidden, clearRep) {
+  const d = pwaRows.find((x) => x.id === id); if (!d) return;
+  const up = clearRep ? { reports: 0, reportedBy: {} } : { hidden: !!hidden };
+  try { await db.collection("photowall").doc(id).update(up); Object.assign(d, up); pwaList(); om(clearRep ? "신고를 지웠어요" : hidden ? "숨겼어요 (게임에서 안 보여요)" : "다시 보이게 했어요", true); } catch (e) { om("안 됐어요: " + (e.code || e.message)); }
+}
+async function pwaDel(id) {
+  if (!confirm("이 네컷을 포토월에서 지울까요? (되돌릴 수 없어요)")) return;
+  try { await db.collection("photowall").doc(id).delete(); pwaRows = pwaRows.filter((x) => x.id !== id); pwaList(); om("지웠어요", true); } catch (e) { om("안 됐어요: " + (e.code || e.message)); }
+}
 async function openFeedback() {
   $("opsTitle").textContent = "💬 의견함 · 버그 · 의견";
   $("opsHelp").textContent = "게임 설정 → 💬 의견에서 보낸 것들이에요. 답장을 쓰면 보낸 사람이 게임 켤 때 알림을 받고, '내가 보낸 것'에서 읽어요.";
@@ -906,15 +1074,154 @@ async function openUsers() {
   try {
     let plazaLine = "";
     try { const pz = await db.collection("plaza").get(); const live = pz.docs.map((d) => d.data()).filter((v) => v.at > Date.now() - 60000); const byCh = {}; live.forEach((v) => (byCh[v.ch] = (byCh[v.ch] || 0) + 1));
-      plazaLine = "🏛 지금 광장에 " + live.length + "명" + (live.length ? " (" + Object.keys(byCh).sort().map((c) => c + "채널 " + byCh[c] + "명").join(" · ") + ") · " + live.map((v) => v.nick).join(", ") : ""); } catch (e) { plazaLine = "🏛 광장 인원을 못 불러왔어요 (Firebase 규칙에 plaza가 있는지 확인)"; }
+      plazaLine = "🏛 지금 광장에 " + live.length + "명" + (live.length ? " (" + Object.keys(byCh).sort().map((c) => c + "채널 " + byCh[c] + "명").join(" · ") + ") · " + live.map((v) => v.nick + (v.skate && v.skate.on ? "⛸" : "")).join(", ") : ""); } catch (e) { plazaLine = "🏛 광장 인원을 못 불러왔어요 (Firebase 규칙에 plaza가 있는지 확인)"; }
     const s = await db.collection("users").get();
-    const rows = s.docs.map((d) => d.data()).filter((u) => u.nick && !u.moved).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-    $("opsList").innerHTML = '<div class="note">' + rows.length + "명</div>" + '<div class="note" style="font-weight:700;color:#2f9e6e">' + plazaLine + "</div>" + '<div id="trvBox" class="note">✈️ 세계여행 불러오는 중…</div>' + recToolHtml();
+    const lastAt = (u) => Math.max(u.seenAt || 0, u.updatedAt || 0);
+    const rows = s.docs.map((d) => d.data()).filter((u) => u.nick && !u.moved).sort((a, b) => lastAt(b) - lastAt(a));
+    const td = new Date(), today = td.getFullYear() + "-" + (td.getMonth() + 1) + "-" + td.getDate();
+    const live = rows.filter((u) => (u.seenAt || 0) > Date.now() - 5 * 60000), todayN = rows.filter((u) => u.seenDay === today || new Date(lastAt(u)).toDateString() === td.toDateString()).length, bdays = rows.filter((u) => u.bdToday === today);
+    const presHtml = '<div style="background:#eafaf0;border:2px solid #9ad8b0;border-radius:10px;padding:10px 12px;margin:6px 0 10px">' +
+      '<div style="font-weight:700;color:#2f9e6e;font-size:15px">🟢 지금 접속 중 ' + live.length + "명</div>" +
+      (live.length ? '<div style="font-size:13px;margin-top:4px">' + live.map((u) => "<b>" + u.nick + "</b> <span style=\"color:#5a6a8a\">(" + (u.where || "?") + ")</span>").join(" · ") + "</div>" : '<div class="note" style="margin:4px 0 0">지금은 아무도 없어요 · 5분 안에 들어온 사람만 보여요</div>') +
+      '<div style="font-size:13px;margin-top:6px">📅 오늘 들어온 사람 <b>' + todayN + "명</b>" + (bdays.length ? " · 🎂 오늘 생일: <b>" + bdays.map((u) => u.nick).join(", ") + "</b>" : "") + "</div></div>";
+    const agoTxt = (ms) => { if (!ms) return ""; const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.round(m / 60) + "시간 전" : Math.round(m / 1440) + "일 전"; };
+    $("opsList").innerHTML = '<div class="note">' + rows.length + "명</div>" + presHtml + '<div class="note" style="font-weight:700;color:#2f9e6e">' + plazaLine + "</div>" + '<div id="trvBox" class="note">✈️ 세계여행 불러오는 중…</div>' + recToolHtml();
     recRows = rows; recRender(); trvAdminBox(rows);
     $("opsForm").innerHTML = '<table style="width:100%;font-size:13px;border-collapse:collapse">' +
-      "<tr style=\"text-align:left;border-bottom:2px solid #b8c4d8\"><th>닉네임</th><th>칭호</th><th>키</th><th>세대</th><th>비밀</th><th>✈️ 여행</th><th>코드</th><th>마지막 접속</th></tr>" +
-      rows.map((u) => "<tr style=\"border-bottom:1px solid #eee\"><td><b>" + u.nick + "</b></td><td>" + (u.badge || "") + "</td><td>" + (u.heightCm ? (Math.round(u.heightCm * 10) / 10) + "cm" : "") + "</td><td>" + ((u.gen && u.gen.no) || 1) + "대</td><td>" + (u.secrets || 0) + "</td><td>" + trvAdminCell(u) + "</td><td>" + (u.code || "") + "</td><td>" + (u.updatedAt ? new Date(u.updatedAt).toLocaleString() : "") + "</td></tr>").join("") + "</table>";
+      "<tr style=\"text-align:left;border-bottom:2px solid #b8c4d8\"><th>닉네임</th><th>칭호</th><th>키</th><th>세대</th><th>비밀</th><th>✈️ 여행</th><th>코드</th><th>지금 어디</th><th>마지막 접속</th></tr>" +
+      rows.map((u) => "<tr style=\"border-bottom:1px solid #eee" + ((u.seenAt || 0) > Date.now() - 5 * 60000 ? ";background:#f0fbf4" : "") + "\"><td>" + ((u.seenAt || 0) > Date.now() - 5 * 60000 ? "🟢 " : "") + "<b>" + u.nick + "</b>" + (u.bdToday === today ? " 🎂" : "") + "</td><td>" + (u.badge || "") + "</td><td>" + (u.heightCm ? (Math.round(u.heightCm * 10) / 10) + "cm" : "") + "</td><td>" + ((u.gen && u.gen.no) || 1) + "대</td><td>" + (u.secrets || 0) + "</td><td>" + trvAdminCell(u) + "</td><td>" + (u.code || "") + "</td><td>" + ((u.seenAt || 0) > Date.now() - 5 * 60000 ? (u.where || "") : "") + "</td><td title=\"" + (lastAt(u) ? new Date(lastAt(u)).toLocaleString() : "") + "\">" + agoTxt(lastAt(u)) + "</td></tr>").join("") + "</table>";
   } catch (e) { $("opsForm").textContent = "못 불러왔어요: " + (e.code || e.message); }
+}
+</script>
+<script>
+// ================= 📊 사용량 (게임 js/usage.js 가 users/{uid}.usage 에 올려요) =================
+const UPL = { room: "🏠 방", attic: "🪜 다락방", smallroom: "🚪 작은방", yard: "🌳 마당", backyard: "🥕 뒷마당", kitchen: "🍳 부엌", ranch: "🐮 목장", roof: "🌙 옥상",
+  plaza: "🏛 광장", skate: "⛸ 스케이트장", playroom: "🎲 놀이방", choir: "🎶 합창단", academy: "🎓 학원", job: "💼 알바", park: "🎡 놀이공원", cross: "🚦 길 건너기",
+  travel: "✈️ 세계여행", shop: "🛍 상점", friends: "👥 친구 · 편지", visit: "🏡 친구 집", notes: "📒 수첩 · 도감", album: "📷 앨범", map: "🗺 지도", gen: "🥚 세대",
+  minigame: "🎮 놀이 메뉴", anchovy: "🐟 멸치잡기", growrun: "🏃 쑥쑥런", beat: "🥁 쑥쑥비트", stairs: "🪜 쑥쑥계단 · 쑥쑥별", word: "🔤 끝말잇기(하이랑)", petgame: "🐾 펫 놀이", event: "🎄 이벤트 화면", etc: "기타" };
+const USG_MENU = ["notes", "shop", "map", "friends", "album", "minigame", "gen", "etc"]; // 메뉴 · 화면 (장소 판정에서 빼요)
+let usgRows = [], usgDays = 14, usgOpen = null, usgNotes = {};
+const usgKST = (ms) => { const d = new Date((ms || Date.now()) + (540 + new Date().getTimezoneOffset()) * 60000); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const usgDayList = (n) => { const out = []; for (let i = n - 1; i >= 0; i--) out.push(usgKST(Date.now() - i * 86400000)); return out; };
+const hm = (sec) => { const m = Math.round(sec / 60); return m < 60 ? m + "분" : (Math.round(m / 6) / 10) + "시간"; };
+const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0) + "%";
+const esc2 = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+async function openUsage() {
+  const box = $("usageMain"); box.innerHTML = '<div class="note">불러오는 중…</div>';
+  try { const s = await db.collection("users").get(); usgRows = s.docs.map((d) => Object.assign({ uid: d.id }, d.data())).filter((u) => u.nick && !u.moved); }
+  catch (e) { box.innerHTML = '<div class="note">못 불러왔어요: ' + (e.code || e.message) + "</div>"; return; }
+  try { const n = await db.collection("merchantConfig").doc("usageNotes").get(); usgNotes = (n.exists && n.data().notes) || {}; } catch (e) { usgNotes = {}; }
+  usgRender();
+}
+function usgCalc() {
+  const days = usgDayList(usgDays), set = new Set(days), today = days[days.length - 1], recent3 = new Set(days.slice(-3));
+  const users = usgRows.filter((u) => u.usage && u.usage.d).map((u) => {
+    const U = { nick: u.nick, uid: u.uid, badge: u.badge || "", gen: (u.gen && u.gen.no) || 1, h: u.heightCm || 0, v: u.usage.v || "", dev: u.usage.dev, pwa: u.usage.pwa, coins: u.usage.coins || 0, first: u.usage.first || {},
+      act: 0, s: 0, n: 0, ci: 0, co: 0, le: 0, p: {}, hr: Array(24).fill(0), byDay: {}, today: false, recent: false };
+    for (const k in u.usage.d) {
+      if (!set.has(k)) continue; const b = u.usage.d[k]; if (!b || !b.s) continue;
+      U.act++; U.s += b.s; U.n += b.n || 1; U.ci += b.ci || 0; U.co += b.co || 0; U.le += b.le || 0; U.byDay[k] = b.s;
+      if (k === today) U.today = true; if (recent3.has(k)) U.recent = true;
+      for (const pk in b.p || {}) { const x = U.p[pk] || (U.p[pk] = [0, 0]); x[0] += b.p[pk][0]; x[1] += b.p[pk][1]; }
+      for (const h in b.h || {}) U.hr[+h] += b.h[h];
+    }
+    return U;
+  });
+  const active = users.filter((u) => u.act > 0);
+  const places = {};
+  for (const u of active) for (const k in u.p) { const P = places[k] || (places[k] = { k, users: 0, v: 0, s: 0, who: [] }); P.users++; P.v += u.p[k][0]; P.s += u.p[k][1]; P.who.push([u.nick, u.p[k][1], u.p[k][0]]); }
+  // 한 번이라도 써 본 사람 (14일 넘는 옛날 포함) · 처음 생긴 날
+  const reach = {}, born = {};
+  for (const u of users) for (const k in u.first) { reach[k] = (reach[k] || 0) + 1; if (!born[k] || u.first[k] < born[k]) born[k] = u.first[k]; }
+  const totalS = active.reduce((a, u) => a + u.s, 0), hr = Array(24).fill(0); active.forEach((u) => u.hr.forEach((v, i) => (hr[i] += v)));
+  const daily = days.map((d) => { let n = 0, s = 0; for (const u of users) if (u.byDay[d]) { n++; s += u.byDay[d]; } return { d, n, s }; });
+  return { days, today, users, active, places, reach, born, totalS, hr, daily };
+}
+function usgStatus(P, C) {
+  const share = C.active.length ? P.users / C.active.length : 0, young = C.born[P.k] && C.born[P.k] > usgKST(Date.now() - 7 * 86400000);
+  if (young) return ["🆕 새 장소", "#5a8ae0"];
+  if (share >= 0.5) return ["🟢 활발", "#2f9e6e"];
+  if (share >= 0.2) return ["🟡 보통", "#c98a1b"];
+  return ["💤 잠듦", "#c0305a"];
+}
+function usgBar(vals, labels, color, fmt) {
+  const mx = Math.max(1, ...vals);
+  return '<div style="display:flex;align-items:flex-end;gap:3px;height:110px;margin-top:6px">' + vals.map((v, i) => '<div title="' + labels[i] + " · " + fmt(v) + '" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%"><div style="font-size:9px;text-align:center;color:#7a8db3">' + (v ? fmt(v) : "") + '</div><div style="background:' + color + ";height:" + (v / mx) * 88 + '%;border-radius:3px 3px 0 0;min-height:' + (v ? 2 : 0) + 'px"></div></div>').join("") + "</div>" +
+    '<div style="display:flex;gap:3px;font-size:10px;color:#7a8db3;margin-top:2px">' + labels.map((l) => '<div style="flex:1;text-align:center;overflow:hidden">' + l + "</div>").join("") + "</div>";
+}
+function usgRender() {
+  const C = usgCalc(), box = $("usageMain"), A = C.active, N = A.length;
+  const card = (icon, t, big, sub, col) => '<div style="background:#fff;border:2px solid ' + (col || "#b8c4d8") + ';border-radius:12px;padding:10px 14px;min-width:170px;flex:1"><div style="font-size:12px;color:#5a6a8a;font-weight:700">' + icon + " " + t + '</div><div style="font-size:24px;font-weight:800;color:#2a4a80">' + big + '</div><div style="font-size:11px;color:#7a8db3;line-height:1.5">' + (sub || "") + "</div></div>";
+  const sec = (t, h) => '<div class="card" style="margin-top:14px"><div style="font-weight:800;font-size:15px;margin-bottom:6px">' + t + "</div>" + h + "</div>";
+  if (!C.users.length) { box.innerHTML = '<div class="card"><b>📊 사용량</b><div class="note" style="font-size:14px;margin-top:6px">아직 모인 기록이 없어요. 새 게임 버전을 배포하고, 친구들이 게임을 켜면 2~3분 안에 쌓이기 시작해요. 판단은 1~2주 모인 뒤에 하는 걸 추천해요.</div></div>'; return; }
+  // ---- 요약 숫자
+  const userDays = A.reduce((a, u) => a + u.act, 0), sess = A.reduce((a, u) => a + u.n, 0);
+  const todayN = C.users.filter((u) => u.today).length, mob = A.filter((u) => u.dev === "m").length, pwa = A.filter((u) => u.pwa).length;
+  const vers = {}; C.users.forEach((u) => (vers[u.v] = (vers[u.v] || 0) + 1)); const newest = Object.keys(vers).sort().pop() || "";
+  const coinsSorted = C.users.map((u) => u.coins).sort((a, b) => a - b), med = coinsSorted[Math.floor(coinsSorted.length / 2)] || 0;
+  const ci = A.reduce((a, u) => a + u.ci, 0), co = A.reduce((a, u) => a + u.co, 0);
+  const le = A.reduce((a, u) => a + u.le, 0);
+  // ---- 장소 표
+  const pl = Object.values(C.places).sort((a, b) => b.s - a.s);
+  const rows = pl.map((P) => { const [st, col] = USG_MENU.includes(P.k) ? ["· 메뉴", "#8a96b0"] : usgStatus(P, C);
+    const open = usgOpen === P.k;
+    return '<tr style="border-bottom:1px solid #eee;cursor:pointer;' + (open ? "background:#fff6d8" : "") + '" onclick="usgOpen=usgOpen===\'' + P.k + '\'?null:\'' + P.k + '\';usgRender()"><td style="padding:5px 4px"><b>' + (UPL[P.k] || P.k) + "</b></td>" +
+      '<td style="text-align:right">' + P.users + " / " + N + ' <small style="color:#7a8db3">(' + pct(P.users, N) + ")</small></td>" +
+      '<td style="text-align:right">' + P.v + '</td><td style="text-align:right">' + hm(P.s) + '</td><td style="text-align:right">' + hm(P.s / Math.max(1, P.users)) + "</td>" +
+      '<td style="text-align:right">' + pct(P.s, C.totalS) + '</td><td style="text-align:right">' + (C.reach[P.k] || 0) + "명</td>" +
+      '<td style="color:' + col + ';font-weight:700;white-space:nowrap">' + st + "</td></tr>" +
+      (open ? '<tr><td colspan="8" style="background:#fffbea;padding:8px 10px;font-size:12px">👤 ' + P.who.sort((a, b) => b[1] - a[1]).map((w) => "<b>" + esc2(w[0]) + "</b> " + hm(w[1]) + " (" + w[2] + "번)").join(" · ") +
+        '<div style="margin-top:6px;display:flex;gap:6px;align-items:center">📝 처방 메모 <input id="usgNote" value="' + esc2(usgNotes[P.k] || "") + '" placeholder="예: 합치기 → 알바 건물 / 쉬게 하기 / 이벤트로 깨우기" style="flex:1"><button class="btn" onclick="event.stopPropagation();usgSaveNote(\'' + P.k + '\')">저장</button></div></td></tr>' : "");
+  }).join("");
+  // 한 번도 안 들어간 장소 (게임에 있는데 이번 기간 0)
+  const none = Object.keys(UPL).filter((k) => !C.places[k] && !USG_MENU.includes(k));
+  // ---- 사람별
+  const people = C.users.slice().sort((a, b) => b.s - a.s).map((u) => {
+    const top = Object.entries(u.p).filter(([k]) => !USG_MENU.includes(k)).sort((a, b) => b[1][1] - a[1][1]).slice(0, 3).map(([k, x]) => (UPL[k] || k).split(" ").slice(1).join(" ").split(" · ")[0] + " " + pct(x[1], u.s)).join(" · ");
+    const warn = !u.recent && u.act ? ' <span style="color:#c0305a">⚠ 3일째 안 옴</span>' : !u.act ? ' <span style="color:#8a96b0">이번 기간 없음</span>' : "";
+    return '<tr style="border-bottom:1px solid #eee"><td style="padding:4px"><b>' + esc2(u.nick) + "</b>" + warn + '</td><td style="text-align:right">' + u.act + "/" + usgDays + '일</td><td style="text-align:right">' + hm(u.s) + '</td><td style="text-align:right">' + hm(u.s / Math.max(1, u.act)) + '</td><td style="text-align:right">' + (Math.round((u.n / Math.max(1, u.act)) * 10) / 10) + "번</td><td>" + top + "</td>" +
+      '<td style="text-align:right">' + u.coins.toLocaleString() + '</td><td style="text-align:right">' + (u.s ? pct(u.le, u.s) : "-") + "</td><td>" + (u.dev === "m" ? "📱" : "💻") + (u.pwa ? " 홈화면" : "") + '</td><td style="font-size:11px;color:' + (u.v === newest ? "#2f9e6e" : "#c0305a") + '">' + esc2(u.v) + "</td></tr>";
+  }).join("");
+  // ---- 💡 자동으로 짚어 주는 것
+  const tips = [];
+  const loved = pl.filter((P) => !USG_MENU.includes(P.k)).slice(0, 3).map((P) => UPL[P.k] || P.k);
+  if (loved.length) tips.push("💖 제일 오래 노는 곳: <b>" + loved.join(" · ") + "</b> → 새 콘텐츠는 여기 붙이면 많이 봐요");
+  const sleepy = pl.filter((P) => !USG_MENU.includes(P.k) && usgStatus(P, C)[0] === "💤 잠듦").map((P) => UPL[P.k] || P.k).concat(none.map((k) => UPL[k]));
+  if (sleepy.length) tips.push("💤 잠든 곳 (" + usgDays + "일 동안 20% 미만): <b>" + sleepy.join(" · ") + "</b> → 합치기 · 쉬게 하기 · 🎯 미션으로 깨우기 후보");
+  const peak = C.hr.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).slice(0, 3).filter((x) => x[0] > 0).map((x) => x[1] + "시");
+  if (peak.length) tips.push("⏰ 제일 많이 접속하는 시간: <b>" + peak.join(" · ") + "</b> → 광장 정각 이벤트 · 새 소식 · 쿠지 열기는 이 시간에");
+  if (userDays) tips.push("🕐 한 번 켜면 평균 <b>" + hm(C.totalS / Math.max(1, sess)) + "</b> · 하루 평균 <b>" + hm(C.totalS / userDays) + "</b> 놀아요");
+  if (C.totalS && le / C.totalS > 0.25) tips.push("⚡ 노는 시간의 <b>" + pct(le, C.totalS) + "</b>가 에너지 10 미만이에요 → 에너지가 빡빡해요. 회복량이나 미니게임 에너지를 살펴봐요");
+  if (ci || co) tips.push("🪙 " + usgDays + "일 동안 코인 <b>+" + ci.toLocaleString() + "</b> / <b>-" + co.toLocaleString() + "</b> (" + (co ? Math.round((ci / co) * 10) / 10 : "∞") + "배 더 들어옴) · 보유 중간값 <b>" + med.toLocaleString() + "</b>" + (ci > co * 2 ? " → 코인이 쌓이기만 해요. 쓸 곳(비싼 한정템 · 쿠지 · 기부)을 늘리거나 보상을 줄여 봐요" : ""));
+  const old = C.users.filter((u) => u.v && u.v !== newest).map((u) => u.nick);
+  if (old.length) tips.push("🔄 옛 버전 쓰는 사람: <b>" + old.map(esc2).join(", ") + "</b> → 새로고침 안내가 필요해요");
+  const gone = C.users.filter((u) => u.act && !u.recent).map((u) => u.nick);
+  if (gone.length) tips.push("👋 요즘 안 보이는 친구: <b>" + gone.map(esc2).join(", ") + "</b> → 🎫 쿠폰이나 편지로 불러 볼 때예요");
+  if (N && mob / N > 0.6) tips.push("📱 " + pct(mob, N) + "가 폰으로 해요 → 새 기능은 폰 화면 기준으로 먼저 확인하세요" + (pwa < mob ? " · 홈 화면에 추가한 사람은 " + pwa + "명" : ""));
+  box.innerHTML =
+    '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:18px">📊 사용량</b><span class="note" style="margin:0">숫자만 모아요 (무엇을 눌렀는지는 안 남겨요) · 게임을 보고 있는 시간만 세요</span>' +
+    '<span style="margin-left:auto">기간 <select id="usgDaysSel" style="width:auto" onchange="usgDays=+this.value;usgRender()">' + [3, 7, 14].map((d) => '<option value="' + d + '"' + (d === usgDays ? " selected" : "") + ">최근 " + d + "일</option>").join("") + '</select> <button class="tab" onclick="openUsage()">↻ 새로고침</button></span></div>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">' +
+    card("🟢", "오늘 놀러 온 사람", todayN + "명", "기록 있는 " + C.users.length + "명 중") +
+    card("📅", "최근 " + usgDays + "일 놀러 온 사람", N + "명", "평균 " + (N ? Math.round((userDays / N) * 10) / 10 : 0) + "일 들어왔어요 (" + pct(userDays, N * usgDays) + " 출석률)") +
+    card("⏱", "하루 평균 노는 시간", hm(C.totalS / Math.max(1, userDays)), "한 번 켜면 평균 " + hm(C.totalS / Math.max(1, sess)) + " · 하루 " + (Math.round((sess / Math.max(1, userDays)) * 10) / 10) + "번 켜요") +
+    card("🪙", "코인 흐름", "+" + ci.toLocaleString(), "쓴 코인 -" + co.toLocaleString() + " · 보유 중간값 " + med.toLocaleString(), ci > co * 2 ? "#ffd34d" : null) +
+    card("📱", "기기", pct(mob, N) + " 폰", "PC " + (N - mob) + "명 · 홈화면 앱 " + pwa + "명") +
+    "</div>" +
+    sec("💡 짚어 볼 것 (자동)", tips.length ? '<div style="font-size:13px;line-height:1.9">' + tips.map((t) => "<div>" + t + "</div>").join("") + "</div>" : '<div class="note">아직 판단할 만큼 안 모였어요</div>') +
+    sec("🗺 장소별 (최근 " + usgDays + "일 · 줄을 누르면 누가 썼는지 + 처방 메모)",
+      '<div style="overflow:auto"><table style="width:100%;font-size:13px;border-collapse:collapse"><tr style="color:#7a8db3;font-size:11px;text-align:right;border-bottom:2px solid #b8c4d8"><th style="text-align:left">장소</th><th>쓴 사람</th><th>들어간 횟수</th><th>총 시간</th><th>1인 평균</th><th>시간 비중</th><th>써 본 사람 (전체)</th><th style="text-align:left">상태</th></tr>' + rows + "</table></div>" +
+      (none.length ? '<div class="note" style="margin-top:6px">이번 기간에 아무도 안 들어간 곳: ' + none.map((k) => UPL[k]).join(" · ") + "</div>" : "") +
+      '<div class="note" style="margin-top:6px">🟢 활발: 놀러 온 사람 절반 이상 · 🟡 보통: 20~50% · 💤 잠듦: 20% 미만 · 🆕 생긴 지 7일 안 된 곳은 판정 안 해요 · "메뉴"는 상점 · 수첩처럼 지나가는 화면이에요</div>') +
+    sec("📈 날짜별 (놀러 온 사람 · 노는 시간)", usgBar(C.daily.map((x) => x.n), C.daily.map((x) => +x.d.slice(8) + "일"), "#6fc8ff", (v) => v + "명") + usgBar(C.daily.map((x) => x.s), C.daily.map((x) => +x.d.slice(8) + "일"), "#ffd34d", hm)) +
+    sec("⏰ 시간대 (한국 시간 · 모두 합친 노는 시간)", usgBar(C.hr, C.hr.map((_, i) => i), "#b9a0f0", hm)) +
+    sec("👤 사람별", '<div style="overflow:auto"><table style="width:100%;font-size:12px;border-collapse:collapse"><tr style="color:#7a8db3;font-size:11px;text-align:right;border-bottom:2px solid #b8c4d8"><th style="text-align:left">닉네임</th><th>들어온 날</th><th>총 시간</th><th>하루 평균</th><th>하루 켜는 횟수</th><th style="text-align:left">자주 가는 곳</th><th>보유 코인</th><th>에너지 부족</th><th style="text-align:left">기기</th><th style="text-align:left">버전</th></tr>' + people + "</table></div>" +
+      '<div class="note" style="margin-top:6px">에너지 부족 = 노는 시간 중 에너지 10 미만이던 비율 · 버전이 빨간색이면 새로고침을 안 한 거예요</div>');
+}
+async function usgSaveNote(k) {
+  const v = $("usgNote").value.trim(); usgNotes[k] = v;
+  try { await db.collection("merchantConfig").doc("usageNotes").set({ notes: usgNotes, updatedAt: Date.now() }); alert("메모 저장했어요"); }
+  catch (e) { alert("저장이 안 됐어요: " + (e.code || e.message)); }
 }
 </script>
 </body>
