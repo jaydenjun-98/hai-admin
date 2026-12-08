@@ -58,6 +58,14 @@ input[type=color]{padding:2px;height:36px}
 #setup pre{background:#f6f0e0;padding:10px;border-radius:8px;white-space:pre-wrap;font-size:12px}
 .hide{display:none!important}
 .orig{font-size:12px;color:#7a8db3;margin-top:4px}
+#pModal{position:fixed;inset:0;background:rgba(20,40,80,.45);z-index:50;overflow:auto;display:none}
+#pModal .pm{max-width:1120px;margin:24px auto;background:#eef6ff;border:3px solid #2a4a80;border-radius:18px;padding:18px 20px 22px}
+.pc{background:#fff;border:2px solid #b8c4d8;border-radius:12px;padding:12px 14px;flex:1;min-width:150px}
+.pc .t{font-size:12px;color:#5a6a8a;font-weight:700}.pc .b{font-size:24px;font-weight:800;color:#2a4a80;margin:2px 0}.pc .s{font-size:12px;color:#5a6a8a;line-height:1.55}
+.pgrid{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.chip{display:inline-block;background:#f6fbff;border:1px solid #d6e2f2;border-radius:8px;padding:3px 8px;margin:2px;font-size:12px}
+.chip b{color:#2a4a80}
+
 </style>
 </head>
 <body>
@@ -133,6 +141,7 @@ input[type=color]{padding:2px;height:36px}
     </div>
   </section>
 </main>
+<div id="pModal" onclick="if(event.target===this)closePerson()"><div class="pm" id="pBody"></div></div>
 <main id="usageMain" style="display:none;padding:14px 20px"></main>
 <main id="todayMain" style="display:block;padding:14px 20px"><div id="todayBox" class="note">관리자로 로그인하면 오늘 요약이 보여요</div></main>
 <main id="opsMain" class="hide">
@@ -561,6 +570,7 @@ const STATS = {
   height: "하이 · 키 (cm)", gen: "하이 · 세대", attend: "하이 · 출석 일수", secrets: "하이 · 찾은 비밀 수", dex: "하이 · 바다 도감 종류",
   friends: "친구 · 친구 수", visits: "친구 · 친구 집 놀러 간 횟수", giftsSent: "친구 · 선물 보낸 횟수", shoutsUsed: "친구 · 확성기 쓴 횟수",
   adsWatched: "📺 광고 · 끝까지 본 횟수", pwPosts: "📸 포토월 · 네컷 건 횟수", ev_snack: "돌보기 · 간식 준 횟수", ev_pet: "돌보기 · 쓰다듬은 횟수", ev_exercise: "돌보기 · 체조 횟수", ev_harvest: "돌보기 · 화단 수확 횟수", ev_highfive: "돌보기 · 하이파이브 횟수", digs: "마당 · 땅 판 횟수", digDex: "마당 · 발굴 도감 종류", merchantTrades: "마당 · 상인과 거래한 횟수", bugs: "방 · 바퀴벌레 쫓은 횟수", yardEvents: "마당 · 이벤트 성공 횟수", snowman: "마당 · 눈사람 만든 횟수", moonRabbit: "마당 · 달토끼 만난 횟수", flowersSent: "광장 · 꽃 선물한 횟수", dances: "광장 · 춤춘 횟수", groupDance: "광장 · 떼춤 성공 횟수", plazaYoga: "광장 · 아침 요가 참여 횟수", plazaParty: "광장 · 저녁 댄스파티 참여 횟수", plazaFire: "광장 · 불꽃놀이 참여 횟수", omokWins: "광장 · 오목 이긴 횟수", bingoWins: "광장 · 빙고 1등 횟수", bingoPlays: "광장 · 빙고 참가 횟수", eggs: "마당 · 주운 달걀 수", cloudDex: "옥상 · 구름 도감 종류", starDex: "옥상 · 별자리 도감 종류", laundry: "옥상 · 빨래 말린 횟수", lessons: "학원 · 수업 들은 횟수", memos: "친구 · 다락방 메모 붙인 횟수", kuji: "광장 · 쿠지 뽑은 횟수", skateLaps: "스케이트장 · 돈 바퀴 수", kitDex: "부엌 · 요리 도감 수", harvest: "뒷마당 · 텃밭 수확 개수", fishDex: "뒷마당 · 연못 도감 종류", fishCaught: "뒷마당 · 낚은 물고기 수", kitCook: "부엌 · 요리한 횟수", merchOrder: "너구리 · 요리 주문 들어준 횟수", cupWins: "뒷마당 · 낚시 대회 1등 횟수", xgiftSent: "크리스마스 · 선물 상자 보낸 수", compost: "부엌 · 만든 퇴비 수", ranchAnimals: "목장 · 키우는 동물 수", truffles: "목장 · 찾은 트러플", kitLunch: "부엌 · 도시락 보낸 횟수", skateGroup: "스케이트장 · 떼 스케이트 성공", skateSnacks: "스케이트장 · 간식 먹은 횟수", eggDex: "마당 · 달걀 도감 종류", gacha: "광장 · 캡슐 뽑기 횟수", figures: "광장 · 모은 피규어 종류", jobs: "알바 · 전체 알바 횟수", job_cafe: "알바 · 카페 알바 횟수", job_flower: "알바 · 꽃집 알바 횟수", job_post: "알바 · 우체국 알바 횟수",
+  play_choir: "합창단 · 함께 부른 판 수", petPlay: "펫 · 같이 논 횟수", kitEat: "부엌 · 요리 먹은 횟수", nagne: "광장 · 나그네 도와준 횟수", crossBest: "🚦 길 건너기 · 최고 줄", parkVisits: "🎡 놀이공원 · 간 횟수", coreBest: "🌍 쑥쑥별 속 · 최고 깊이", coreFound: "🌍 쑥쑥별 속 · 고향 마을 가 봄", dusikJeong: "🐹 두식이 · 정", pongJeong: "👻 퐁실이 · 정", playMin: "⏱ 전체 접속 시간 (분)",
 };
 const DAY = 86400000;
 const toDate = (ms) => (ms ? new Date(ms - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) : "");
@@ -1077,7 +1087,7 @@ async function openUsers() {
       plazaLine = "🏛 지금 광장에 " + live.length + "명" + (live.length ? " (" + Object.keys(byCh).sort().map((c) => c + "채널 " + byCh[c] + "명").join(" · ") + ") · " + live.map((v) => v.nick + (v.skate && v.skate.on ? "⛸" : "")).join(", ") : ""); } catch (e) { plazaLine = "🏛 광장 인원을 못 불러왔어요 (Firebase 규칙에 plaza가 있는지 확인)"; }
     const s = await db.collection("users").get();
     const lastAt = (u) => Math.max(u.seenAt || 0, u.updatedAt || 0);
-    const rows = s.docs.map((d) => d.data()).filter((u) => u.nick && !u.moved).sort((a, b) => lastAt(b) - lastAt(a));
+    const rows = s.docs.map((d) => Object.assign({ uid: d.id }, d.data())).filter((u) => u.nick && !u.moved).sort((a, b) => lastAt(b) - lastAt(a));
     const td = new Date(), today = td.getFullYear() + "-" + (td.getMonth() + 1) + "-" + td.getDate();
     const live = rows.filter((u) => (u.seenAt || 0) > Date.now() - 5 * 60000), todayN = rows.filter((u) => u.seenDay === today || new Date(lastAt(u)).toDateString() === td.toDateString()).length, bdays = rows.filter((u) => u.bdToday === today);
     const presHtml = '<div style="background:#eafaf0;border:2px solid #9ad8b0;border-radius:10px;padding:10px 12px;margin:6px 0 10px">' +
@@ -1089,7 +1099,7 @@ async function openUsers() {
     recRows = rows; recRender(); trvAdminBox(rows);
     $("opsForm").innerHTML = '<table style="width:100%;font-size:13px;border-collapse:collapse">' +
       "<tr style=\"text-align:left;border-bottom:2px solid #b8c4d8\"><th>닉네임</th><th>칭호</th><th>키</th><th>세대</th><th>비밀</th><th>✈️ 여행</th><th>코드</th><th>지금 어디</th><th>마지막 접속</th></tr>" +
-      rows.map((u) => "<tr style=\"border-bottom:1px solid #eee" + ((u.seenAt || 0) > Date.now() - 5 * 60000 ? ";background:#f0fbf4" : "") + "\"><td>" + ((u.seenAt || 0) > Date.now() - 5 * 60000 ? "🟢 " : "") + "<b>" + u.nick + "</b>" + (u.bdToday === today ? " 🎂" : "") + "</td><td>" + (u.badge || "") + "</td><td>" + (u.heightCm ? (Math.round(u.heightCm * 10) / 10) + "cm" : "") + "</td><td>" + ((u.gen && u.gen.no) || 1) + "대</td><td>" + (u.secrets || 0) + "</td><td>" + trvAdminCell(u) + "</td><td>" + (u.code || "") + "</td><td>" + ((u.seenAt || 0) > Date.now() - 5 * 60000 ? (u.where || "") : "") + "</td><td title=\"" + (lastAt(u) ? new Date(lastAt(u)).toLocaleString() : "") + "\">" + agoTxt(lastAt(u)) + "</td></tr>").join("") + "</table>";
+      rows.map((u) => "<tr style=\"border-bottom:1px solid #eee" + ((u.seenAt || 0) > Date.now() - 5 * 60000 ? ";background:#f0fbf4" : "") + "\"><td>" + ((u.seenAt || 0) > Date.now() - 5 * 60000 ? "🟢 " : "") + "<a href=\"#\" onclick=\"openPerson('" + u.uid + "');return false\" style=\"color:#2a4a80\"><b>" + u.nick + "</b></a>" + (u.bdToday === today ? " 🎂" : "") + "</td><td>" + (u.badge || "") + "</td><td>" + (u.heightCm ? (Math.round(u.heightCm * 10) / 10) + "cm" : "") + "</td><td>" + ((u.gen && u.gen.no) || 1) + "대</td><td>" + (u.secrets || 0) + "</td><td>" + trvAdminCell(u) + "</td><td>" + (u.code || "") + "</td><td>" + ((u.seenAt || 0) > Date.now() - 5 * 60000 ? (u.where || "") : "") + "</td><td title=\"" + (lastAt(u) ? new Date(lastAt(u)).toLocaleString() : "") + "\">" + agoTxt(lastAt(u)) + "</td></tr>").join("") + "</table>";
   } catch (e) { $("opsForm").textContent = "못 불러왔어요: " + (e.code || e.message); }
 }
 </script>
@@ -1179,7 +1189,7 @@ function usgRender() {
   const people = C.users.slice().sort((a, b) => b.s - a.s).map((u) => {
     const top = Object.entries(u.p).filter(([k]) => !USG_MENU.includes(k)).sort((a, b) => b[1][1] - a[1][1]).slice(0, 3).map(([k, x]) => (UPL[k] || k).split(" ").slice(1).join(" ").split(" · ")[0] + " " + pct(x[1], u.s)).join(" · ");
     const warn = !u.recent && u.act ? ' <span style="color:#c0305a">⚠ 3일째 안 옴</span>' : !u.act ? ' <span style="color:#8a96b0">이번 기간 없음</span>' : "";
-    return '<tr style="border-bottom:1px solid #eee"><td style="padding:4px"><b>' + esc2(u.nick) + "</b>" + warn + '</td><td style="text-align:right">' + u.act + "/" + usgDays + '일</td><td style="text-align:right">' + hm(u.s) + '</td><td style="text-align:right">' + hm(u.s / Math.max(1, u.act)) + '</td><td style="text-align:right">' + (Math.round((u.n / Math.max(1, u.act)) * 10) / 10) + "번</td><td>" + top + "</td>" +
+    return '<tr style="border-bottom:1px solid #eee"><td style="padding:4px"><a href="#" onclick="openPerson(\'' + u.uid + '\');return false" style="color:#2a4a80"><b>' + esc2(u.nick) + "</b></a>" + warn + '</td><td style="text-align:right">' + u.act + "/" + usgDays + '일</td><td style="text-align:right">' + hm(u.s) + '</td><td style="text-align:right">' + hm(u.s / Math.max(1, u.act)) + '</td><td style="text-align:right">' + (Math.round((u.n / Math.max(1, u.act)) * 10) / 10) + "번</td><td>" + top + "</td>" +
       '<td style="text-align:right">' + u.coins.toLocaleString() + '</td><td style="text-align:right">' + (u.s ? pct(u.le, u.s) : "-") + "</td><td>" + (u.dev === "m" ? "📱" : "💻") + (u.pwa ? " 홈화면" : "") + '</td><td style="font-size:11px;color:' + (u.v === newest ? "#2f9e6e" : "#c0305a") + '">' + esc2(u.v) + "</td></tr>";
   }).join("");
   // ---- 💡 자동으로 짚어 주는 것
@@ -1215,13 +1225,90 @@ function usgRender() {
       '<div class="note" style="margin-top:6px">🟢 활발: 놀러 온 사람 절반 이상 · 🟡 보통: 20~50% · 💤 잠듦: 20% 미만 · 🆕 생긴 지 7일 안 된 곳은 판정 안 해요 · "메뉴"는 상점 · 수첩처럼 지나가는 화면이에요</div>') +
     sec("📈 날짜별 (놀러 온 사람 · 노는 시간)", usgBar(C.daily.map((x) => x.n), C.daily.map((x) => +x.d.slice(8) + "일"), "#6fc8ff", (v) => v + "명") + usgBar(C.daily.map((x) => x.s), C.daily.map((x) => +x.d.slice(8) + "일"), "#ffd34d", hm)) +
     sec("⏰ 시간대 (한국 시간 · 모두 합친 노는 시간)", usgBar(C.hr, C.hr.map((_, i) => i), "#b9a0f0", hm)) +
-    sec("👤 사람별", '<div style="overflow:auto"><table style="width:100%;font-size:12px;border-collapse:collapse"><tr style="color:#7a8db3;font-size:11px;text-align:right;border-bottom:2px solid #b8c4d8"><th style="text-align:left">닉네임</th><th>들어온 날</th><th>총 시간</th><th>하루 평균</th><th>하루 켜는 횟수</th><th style="text-align:left">자주 가는 곳</th><th>보유 코인</th><th>에너지 부족</th><th style="text-align:left">기기</th><th style="text-align:left">버전</th></tr>' + people + "</table></div>" +
+    sec("👤 사람별 (닉네임을 누르면 한 사람 자세히)", '<div style="overflow:auto"><table style="width:100%;font-size:12px;border-collapse:collapse"><tr style="color:#7a8db3;font-size:11px;text-align:right;border-bottom:2px solid #b8c4d8"><th style="text-align:left">닉네임</th><th>들어온 날</th><th>총 시간</th><th>하루 평균</th><th>하루 켜는 횟수</th><th style="text-align:left">자주 가는 곳</th><th>보유 코인</th><th>에너지 부족</th><th style="text-align:left">기기</th><th style="text-align:left">버전</th></tr>' + people + "</table></div>" +
       '<div class="note" style="margin-top:6px">에너지 부족 = 노는 시간 중 에너지 10 미만이던 비율 · 버전이 빨간색이면 새로고침을 안 한 거예요</div>');
 }
 async function usgSaveNote(k) {
   const v = $("usgNote").value.trim(); usgNotes[k] = v;
   try { await db.collection("merchantConfig").doc("usageNotes").set({ notes: usgNotes, updatedAt: Date.now() }); alert("메모 저장했어요"); }
   catch (e) { alert("저장이 안 됐어요: " + (e.code || e.message)); }
+}
+</script>
+<script>
+// ================= 👤 한 사람 자세히 (사용량 · 친구들 현황에서 닉네임 누르면) =================
+function closePerson() { $("pModal").style.display = "none"; document.body.style.overflow = ""; }
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("pModal").style.display === "block") closePerson(); });
+async function openPerson(uid) {
+  $("pModal").style.display = "block"; document.body.style.overflow = "hidden";
+  $("pBody").innerHTML = '<div class="note">불러오는 중…</div>';
+  let u;
+  try { const d = await db.collection("users").doc(uid).get(); u = Object.assign({ uid }, d.data() || {}); } catch (e) { $("pBody").innerHTML = '<div class="note">못 불러왔어요: ' + (e.code || e.message) + "</div>"; return; }
+  personRender(u);
+}
+function personRender(u) {
+  const r = u.rec || {}, b = u.best || {}, U = u.usage || null, now = Date.now(), N = (v) => (+v || 0).toLocaleString();
+  const lastAt = Math.max(u.seenAt || 0, u.updatedAt || 0), live = (u.seenAt || 0) > now - 5 * 60000;
+  const ago = (ms) => { if (!ms) return "기록 없음"; const m = Math.round((now - ms) / 60000); return m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.round(m / 60) + "시간 전" : Math.round(m / 1440) + "일 전"; };
+  const days = usgDayList(14), today = days[13];
+  // 14일 사용량 정리
+  let s14 = 0, act = 0, sess = 0, ci = 0, co = 0, le = 0, todayS = 0; const P = {}, hr = Array(24).fill(0), byDay = {};
+  if (U && U.d) for (const k of days) { const x = U.d[k]; if (!x || !x.s) continue; act++; s14 += x.s; sess += x.n || 1; ci += x.ci || 0; co += x.co || 0; le += x.le || 0; byDay[k] = x.s; if (k === today) todayS = x.s;
+    for (const pk in x.p || {}) { const q = P[pk] || (P[pk] = [0, 0]); q[0] += x.p[pk][0]; q[1] += x.p[pk][1]; } for (const h in x.h || {}) hr[+h] += x.h[h]; }
+  const tot = (U && U.tot) || (r.playMin ? r.playMin * 60 : 0);
+  const places = Object.entries(P).sort((a, z) => z[1][1] - a[1][1]);
+  const card = (icon, t, big, sub, col) => '<div class="pc" style="' + (col ? "border-color:" + col : "") + '"><div class="t">' + icon + " " + t + '</div><div class="b">' + big + '</div><div class="s">' + (sub || "") + "</div></div>";
+  const box = (t, h, flex) => '<div class="pc" style="flex:' + (flex || 1) + '"><div class="t" style="font-size:13px;margin-bottom:6px">' + t + "</div>" + h + "</div>";
+  // 💡 이 친구 한 줄 요약
+  const tips = [];
+  const topP = places.filter(([k]) => !USG_MENU.includes(k))[0];
+  if (topP) tips.push("요즘 <b>" + (UPL[topP[0]] || topP[0]) + "</b>에서 제일 오래 놀아요 (" + pct(topP[1][1], s14) + ")");
+  const peakH = hr.map((v, i) => [v, i]).sort((a, z) => z[0] - a[0])[0];
+  if (peakH && peakH[0]) tips.push("주로 <b>" + peakH[1] + "시</b>쯤 들어와요");
+  if (act) tips.push("최근 14일 중 <b>" + act + "일</b> 왔어요" + (act >= 12 ? " · 찐 단골 💖" : act <= 3 ? " · 뜸해요" : ""));
+  if (s14 && le / s14 > 0.3) tips.push("노는 시간의 " + pct(le, s14) + "가 에너지 부족 상태예요 ⚡");
+  if (ci > co * 3 && ci > 2000) tips.push("코인을 거의 안 써요 (+" + N(ci) + " / -" + N(co) + ")");
+  if (!U) tips.push("아직 새 버전 사용량 기록이 없어요 (새 버전으로 게임을 켜면 쌓여요)");
+  // 게임 기록 표
+  const G = [
+    ["🐟 멸치잡기", r.play_anchovy, r.anchovyBest + "점"], ["🏃 쑥쑥런", r.play_growrun, r.growrunBest + "점"], ["🥁 쑥쑥비트", r.play_beat, b.beat ? (b.beat.score || b.beat) + "" : "-"],
+    ["🪜 쑥쑥계단", r.play_stairs, (r.stairsBest || 0) + "점 · " + (r.stairsSteps || 0) + "칸"], ["🌍 쑥쑥별 속", null, (r.coreBest || 0) + " 깊이" + (r.coreFound ? " · 🏡 고향 마을 가 봄" : "")],
+    ["🔤 끝말잇기 (하이랑)", r.play_word, "최고 " + (r.wordChain || 0) + "단어 · 이김 " + ((r.wordWin1 || 0) + (r.wordWin2 || 0) + (r.wordWin3 || 0)) + "번"], ["🧩 가운데 잇기", null, "최고 " + (r.midChain || 0) + "단어 · 이김 " + ((r.midWin1 || 0) + (r.midWin2 || 0) + (r.midWin3 || 0)) + "번"],
+    ["🎲 놀이방", r.playroomGames, "끝말 1등 " + (r.woWins || 0) + " · 라이어 " + (r.liarWins || 0) + " · 마피아 " + (r.mafiaWins || 0)], ["🎶 합창단", r.play_choir, "-"],
+    ["🚦 길 건너기", r.parkVisits != null ? null : null, "최고 " + (r.crossBest || 0) + "줄 · 🎡 놀이공원 " + (r.parkVisits || 0) + "번"], ["🐾 펫 놀이", r.petPlay, "-"], ["⚫ 오목 · 🎱 빙고", (r.bingoPlays || 0), "오목 이김 " + (r.omokWins || 0) + " · 빙고 1등 " + (r.bingoWins || 0)],
+  ];
+  const gameRows = G.map(([n, plays, best]) => '<tr style="border-bottom:1px solid #eef"><td style="padding:5px 4px"><b>' + n + '</b></td><td style="text-align:right">' + (plays == null ? '<span style="color:#b8c4d8">-</span>' : N(plays) + "판") + '</td><td style="padding-left:14px;color:#5a6a8a">' + String(best).replace(/undefined/g, "0") + "</td></tr>").join("");
+  // 생활 기록 (묶음)
+  const life = [
+    ["🧸 돌보기", [["간식", r.ev_snack], ["쓰다듬기", r.ev_pet], ["체조", r.ev_exercise], ["하이파이브", r.ev_highfive], ["바퀴벌레", r.bugs]]],
+    ["🌳 마당", [["땅 파기", r.digs], ["발굴 도감", r.digDex], ["달걀", r.eggs], ["상인 거래", r.merchantTrades], ["너구리 부탁", r.favors], ["눈사람", r.snowman]]],
+    ["🥕 뒷마당 · 🍳 부엌 · 🐮 목장", [["수확", r.harvest], ["낚은 물고기", r.fishCaught], ["연못 도감", r.fishDex], ["요리", r.kitCook], ["요리 도감", r.kitDex], ["도시락", r.kitLunch], ["목장 동물", r.ranchAnimals], ["트러플", r.truffles]]],
+    ["🏛 광장", [["춤", r.dances], ["떼춤", r.groupDance], ["꽃 선물", r.flowersSent], ["쿠지", r.kuji], ["캡슐", r.gacha], ["피규어", r.figures], ["나그네", r.nagne], ["요가", r.plazaYoga], ["파티", r.plazaParty]]],
+    ["🌙 옥상 · 🎓 학원 · 💼 알바", [["구름 도감", r.cloudDex], ["별자리", r.starDex], ["빨래", r.laundry], ["수업", r.lessons], ["알바", r.jobs]]],
+    ["👥 친구", [["친구", r.friends], ["놀러 감", r.visits], ["선물", r.giftsSent], ["편지", r.letters], ["메모", r.memos], ["확성기", r.shoutsUsed], ["💛 고마움", r.thx]]],
+    ["✈️ 여행 · 📒 수집", [["여권 도장", r.trvStamps], ["여행 바퀴", r.trvLaps], ["엽서", r.trvPc], ["비밀", r.secrets], ["바다 도감", r.dex], ["칭호", r.titles]]],
+  ].map(([t, L]) => '<div style="margin-top:6px"><div style="font-size:12px;font-weight:700;color:#5a6a8a">' + t + "</div>" + L.map(([n, v]) => '<span class="chip"' + (v ? "" : ' style="opacity:.45"') + ">" + n + " <b>" + N(v) + "</b></span>").join("") + "</div>").join("");
+  // 자주 가는 곳 막대
+  const mxP = places.length ? places[0][1][1] : 1;
+  const placeHtml = places.length ? places.slice(0, 8).map(([k, x]) => '<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin:3px 0"><div style="width:120px;white-space:nowrap;overflow:hidden">' + (UPL[k] || k) + '</div><div style="flex:1;background:#eef3fa;border-radius:6px;height:14px"><div style="width:' + (x[1] / mxP) * 100 + '%;background:#6fc8ff;height:100%;border-radius:6px"></div></div><div style="width:92px;text-align:right;color:#5a6a8a">' + hm(x[1]) + " · " + x[0] + "번</div></div>").join("") : '<div class="note">아직 기록이 없어요</div>';
+  // 14일 출석 점
+  const strip = '<div style="display:flex;gap:3px;margin-top:6px">' + days.map((d) => { const v = byDay[d] || 0, a = v ? Math.min(1, 0.3 + v / 5400) : 0; return '<div title="' + d + " · " + (v ? hm(v) : "안 옴") + '" style="flex:1;height:16px;border-radius:4px;background:' + (v ? "rgba(47,158,110," + a + ")" : "#eef1f6") + '"></div>'; }).join("") + '</div><div style="display:flex;justify-content:space-between;font-size:10px;color:#7a8db3;margin-top:2px"><span>' + +days[0].slice(8) + '일</span><span>오늘</span></div>';
+  $("pBody").innerHTML =
+    '<div style="display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap">' +
+      '<div><div style="font-size:26px;font-weight:800">' + esc2(u.nick || "?") + (u.badge ? ' <span style="font-size:15px;color:#c98a1b">「' + esc2(u.badge) + "」</span>" : "") + "</div>" +
+      '<div style="font-size:13px;color:#5a6a8a;margin-top:2px">' + (live ? '<b style="color:#2f9e6e">🟢 지금 접속 중 · ' + esc2(u.where || "") + "</b>" : "마지막 접속 " + ago(lastAt)) + (u.code ? " · 친구 코드 " + esc2(u.code) : "") + (U ? " · " + (U.dev === "m" ? "📱 폰" : "💻 PC") + (U.pwa ? " (홈 화면 앱)" : "") + " · 버전 " + esc2(U.v || "") : "") + "</div></div>" +
+      '<button class="btn" style="margin-left:auto" onclick="closePerson()">✕ 닫기</button></div>' +
+    (tips.length ? '<div class="pc" style="margin-top:12px;border-color:#ffd34d;background:#fffdf3"><div class="t">💡 이 친구는요</div><div style="font-size:14px;line-height:1.8;margin-top:2px">' + tips.join("<br>") + "</div></div>" : "") +
+    '<div class="pgrid">' +
+      card("🌱", "하이", (u.heightCm ? Math.round(u.heightCm * 10) / 10 : 0) + "cm", ((u.gen && u.gen.no) || 1) + "대 하이 · 출석 " + N(r.attend) + "일") +
+      card("⏱", "오늘 논 시간", hm(todayS), "최근 14일 " + hm(s14) + "<br>전체 " + (tot ? hm(tot) : "-") + (U && U.since ? " (" + U.since.slice(5).replace("-", "/") + "부터 기록)" : "")) +
+      card("📅", "최근 14일", act + "일 접속", "하루 평균 " + hm(s14 / Math.max(1, act)) + " · 하루 " + (Math.round((sess / Math.max(1, act)) * 10) / 10) + "번 켜요" + strip, act >= 10 ? "#9ad8b0" : null) +
+      card("🪙", "코인", N(U ? U.coins : 0), "14일 +" + N(ci) + " / -" + N(co), ci > co * 3 && ci > 2000 ? "#ffd34d" : null) +
+      card("🏅", "칭호", N(r.titles) + "개", u.badge ? "대표 「" + esc2(u.badge) + "」" : "대표 칭호 없음") +
+      card("💞", "NPC 친밀도", "", "🐹 두식이 정 <b>" + N(r.dusikJeong) + "</b><br>👻 퐁실이 정 <b>" + N(r.pongJeong) + "</b><br>🧳 나그네 도움 <b>" + N(r.nagne) + "</b>") +
+    "</div>" +
+    '<div class="pgrid">' + box("🗺 자주 가는 곳 (최근 14일)", placeHtml, 1.3) + box("⏰ 노는 시간대", usgBar(hr, hr.map((_, i) => (i % 3 ? "" : i)), "#b9a0f0", hm), 1) + "</div>" +
+    '<div class="pgrid">' + box("🎮 게임 기록 (판 수 · 최고)", '<table style="width:100%;font-size:13px;border-collapse:collapse">' + gameRows + "</table>", 1) + box("🏡 생활 기록", life, 1.2) + "</div>" +
+    '<div class="note" style="margin-top:10px">숫자는 친구가 게임을 켜 둘 때 1~3분마다 올라와요 · 흐린 칸은 아직 0이에요 · Esc나 바깥을 누르면 닫혀요</div>';
 }
 </script>
 </body>
