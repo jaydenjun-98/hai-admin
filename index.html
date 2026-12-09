@@ -85,7 +85,7 @@ input[type=color]{padding:2px;height:36px}
 <nav id="nav" style="display:flex;gap:6px;flex-wrap:wrap;padding:12px 20px 0">
   <button class="tab on" data-sec="today">🏠 오늘</button><button class="tab" data-sec="shop">🛍 상점</button><button class="tab" data-sec="titles">🏅 칭호</button><button class="tab" data-sec="notices">📢 새 소식</button>
   <button class="tab" data-sec="coupons">🎫 쿠폰</button><button class="tab" data-sec="events">🎉 이벤트</button><button class="tab" data-sec="quests">🎯 미션</button><button class="tab" data-sec="words">🔤 끝말 단어</button>
-  <button class="tab" data-sec="liar">🕵️ 라이어</button><button class="tab" data-sec="attend">📅 출석 선물</button><button class="tab" data-sec="merchant">🦝 수상한 상인</button><button class="tab" data-sec="kuji">🎟 쿠지</button><button class="tab" data-sec="ads">📺 광고</button><button class="tab" data-sec="photowall">📸 포토월</button><button class="tab" data-sec="users">👀 친구들 현황</button><button class="tab" data-sec="usage">📊 사용량</button><button class="tab" data-sec="feedback">💬 의견함<span id="fbBadge"></span></button>
+  <button class="tab" data-sec="liar">🕵️ 라이어</button><button class="tab" data-sec="attend">📅 출석 선물</button><button class="tab" data-sec="merchant">🦝 수상한 상인</button><button class="tab" data-sec="kuji">🎟 쿠지</button><button class="tab" data-sec="ads">📺 광고</button><button class="tab" data-sec="photowall">📸 포토월</button><button class="tab" data-sec="users">👀 친구들 현황</button><button class="tab" data-sec="usage">📊 사용량</button><button class="tab" data-sec="feedback">💬 의견함<span id="fbBadge"></span></button><button class="tab" data-sec="board">📋 게시판</button>
 </nav>
 <main id="shopMain" class="hide">
   <section class="card">
@@ -143,6 +143,7 @@ input[type=color]{padding:2px;height:36px}
 </main>
 <div id="pModal" onclick="if(event.target===this)closePerson()"><div class="pm" id="pBody"></div></div>
 <main id="usageMain" style="display:none;padding:14px 20px"></main>
+<main id="boardMain" style="display:none;padding:14px 20px"></main>
 <main id="todayMain" style="display:block;padding:14px 20px"><div id="todayBox" class="note">관리자로 로그인하면 오늘 요약이 보여요</div></main>
 <main id="opsMain" class="hide">
   <section class="card"><div id="opsTitle" style="font-weight:800;margin-bottom:8px"></div><div id="opsList"></div><button class="newbtn" id="opsNew">＋ 새로 만들기</button></section>
@@ -632,11 +633,13 @@ document.querySelectorAll("#nav .tab").forEach((b) => (b.onclick = () => {
   sec = b.dataset.sec; renderOpsList.qLoaded = false;
   document.querySelectorAll("#nav .tab").forEach((x) => x.classList.toggle("on", x === b));
   $("shopMain").classList.toggle("hide", sec !== "shop");
-  $("opsMain").classList.toggle("hide", sec === "shop" || sec === "today" || sec === "usage");
+  $("opsMain").classList.toggle("hide", sec === "shop" || sec === "today" || sec === "usage" || sec === "board");
+  $("boardMain").style.display = sec === "board" ? "block" : "none";
   $("todayMain").style.display = sec === "today" ? "block" : "none";
   $("usageMain").style.display = sec === "usage" ? "block" : "none";
   if (sec === "today") return openToday();
   if (sec === "usage") return openUsage();
+  if (sec === "board") return openBoard();
   if (sec !== "shop") openSec();
 }));
 function om(t, ok) { $("opsMsg").textContent = t; $("opsMsg").style.color = ok ? "#2f9e6e" : "#e0457b"; }
@@ -918,11 +921,18 @@ const KUJI_SER = {
   xmas: { theme: "🎄 삼총사의 크리스마스", nm: { A: "삼총사 썰매", B: "삼총사 벽지", C: "크리스마스 체크 러그", D: "스노우볼 · 리스", E: "스티커 · 씨앗 · 확성기", F: "뱃지 · 우유 · 간식 쿠폰" }, last: "루돌프 인형옷" },
   nagne: { theme: "🧳 수상한 나그네", nm: { A: "왕 나그네 인형", B: "나그네 벽지", C: "누더기 패치워크 러그", D: "나그네 쿠션 · 호롱불", E: "스티커 · 씨앗 · 확성기", F: "뱃지 · 우유 · 간식 쿠폰" }, last: "나그네 인형옷" },
   dusik: { theme: "⛏ 두식이네 광산", nm: { A: "왕 두식이 인형", B: "두식이네 굴 벽지", C: "광산 수레 러그", D: "두식이 쿠션 · 광산 랜턴", E: "스티커 · 씨앗 · 확성기", F: "뱃지 · 우유 · 간식 쿠폰" }, last: "두더지 인형옷" },
+  dessert: { theme: "🍰 하이 디저트 가게", nm: { A: "디저트 진열장", B: "생크림 벽지", C: "딸기우유 체크 러그", D: "롤케이크 쿠션 · 마카롱 스툴", E: "스티커 · 씨앗 · 확성기", F: "뱃지 · 우유 · 간식 쿠폰" }, last: "딸기 쇼트케이크 옷" },
 };
 const kujiMD = (ms) => (ms ? new Date(ms).toLocaleDateString() : "?");
 function kujiSummary(b) { // 지난 기록으로 옮길 한 줄 (A·B·C 당첨자 · 라스트원)
   return { no: b.no || 1, series: b.series || "fai", theme: b.theme || KUJI_SER[b.series || "fai"].theme, openedAt: b.openedAt || 0, soldAt: b.soldAt || 0,
     drawn: b.drawn || 0, total: b.total || 50, lastBy: b.lastBy || null, top: b.top || (b.log || []).filter((l) => l.g <= "C").map((l) => ({ g: l.g, nick: l.nick })) };
+}
+async function kujiHistSave(list) { // 따로 보관함: 같은 상자는 한 번만 · 최근 100개
+  const hk = (h) => (h.openedAt || 0) + "_" + (h.no || 0) + "_" + (h.series || "");
+  const m = {}; list.forEach((h) => (m[hk(h)] = h));
+  const L = Object.values(m).sort((x, y) => (x.openedAt || 0) - (y.openedAt || 0) || (x.no || 0) - (y.no || 0)).slice(-100);
+  await db.collection("wordRooms").doc("kuji-history").set({ host: user.uid, list: L, at: Date.now() });
 }
 async function openKuji() {
   $("opsTitle").textContent = "🎟 하이 쿠지"; $("opsHelp").textContent = "광장 캡슐뽑기 옆 쿠지 상자예요. 모두가 같은 상자를 같이 뽑아요 (50장 · 한 장 200코인 · 한 사람당 하루 5번). 상자가 비면 여기서 새 상자를 열어요. 지난 상자는 '지난 기록'으로 옮겨져서 게임 📜 버튼으로 볼 수 있어요.";
@@ -931,26 +941,57 @@ async function openKuji() {
   try { const s = await db.collection("wordRooms").doc("kuji-box").get(); b = s.exists ? s.data() : null; } catch (e) { om("못 불러왔어요: " + (e.code || e.message)); }
   const left = b ? Object.values(b.left || {}).reduce((x, y) => x + y, 0) : 0;
   const S = b ? KUJI_SER[b.series || "fai"] || KUJI_SER.fai : null;
-  const hist = (b && b.history) || [];
-  $("opsList").innerHTML = (b ? '<div class="note" style="font-size:14px"><b>' + (b.theme || S.theme) + " · " + (b.no || 1) + "탄</b><br>남은 장수 " + left + " / " + (b.total || 50) + (b.lastBy ? "<br>🏆 라스트원: " + b.lastBy : "") + "</div>" : '<div class="note">아직 상자가 없어요 (누가 광장에서 쿠지를 처음 누르면 1탄이 열려요)</div>') +
+  // 📜 지난 기록은 상자 안(history)과 따로 보관함(kuji-history) 둘 다에 쌓아요 → 상자를 새로 열어도 안 사라져요
+  let saved = [];
+  try { const hs = await db.collection("wordRooms").doc("kuji-history").get(); saved = (hs.exists && hs.data().list) || []; } catch (e) { /* 아직 없어요 */ }
+  const hk = (h) => (h.openedAt || 0) + "_" + (h.no || 0) + "_" + (h.series || "");
+  const hist = Object.values(((b && b.history) || []).concat(saved).reduce((m, h) => ((m[hk(h)] = h), m), {})).sort((x, y) => (x.openedAt || 0) - (y.openedAt || 0) || (x.no || 0) - (y.no || 0));
+  const nextNo = Math.max((b && b.no) || 0, ...hist.map((h) => h.no || 0)) + 1;
+  $("opsList").innerHTML = (b ? '<div class="note" style="font-size:14px"><b>' + (b.theme || S.theme) + " · " + (b.no || 1) + "탄</b> <a href=\"#\" id=\"kbFix\" style=\"font-size:11px;color:#2a6ab0\">✏️ 번호</a><br>남은 장수 " + left + " / " + (b.total || 50) + (b.lastBy ? "<br>🏆 라스트원: " + b.lastBy : "") + "</div>" : '<div class="note">아직 상자가 없어요 (누가 광장에서 쿠지를 처음 누르면 1탄이 열려요)</div>') +
     '<div style="margin-top:14px;padding-top:10px;border-top:2px dashed #b8c4d8"><b style="font-size:13px">📜 지난 기록 (' + hist.length + ")</b>" +
     (hist.slice().reverse().map((h) => '<div style="font-size:12px;margin-top:6px"><b>' + h.no + "탄 · " + h.theme + "</b><br><span style=\"color:#5a6a8a\">" + kujiMD(h.openedAt) + " ~ " + (h.soldAt ? kujiMD(h.soldAt) + " 매진" : h.drawn + "/" + h.total + "장에서 끝") +
-      (h.lastBy ? " · 🏆 " + h.lastBy : "") + ((h.top || []).length ? "<br>" + h.top.map((t) => t.g + "상 " + t.nick).join(" · ") : "") + "</span></div>").join("") || '<div class="note">아직 없어요</div>') + "</div>";
+      (h.lastBy ? " · 🏆 " + h.lastBy : "") + ((h.top || []).length ? "<br>" + h.top.map((t) => t.g + "상 " + t.nick).join(" · ") : "") + '</span> <a href="#" class="khFix" data-k="' + hk(h) + '" style="font-size:11px;color:#2a6ab0">✏️ 번호</a> <a href="#" class="khDel" data-k="' + hk(h) + '" style="font-size:11px;color:#c05050">🗑</a></div>').join("") || '<div class="note">아직 없어요</div>') + "</div>";
   const serKeys = Object.keys(KUJI_SER), nextSer = b ? serKeys[(serKeys.indexOf(b.series || "fai") + 1) % serKeys.length] : "fai"; // 지금 다음 버전을 골라 둬요
   $("opsForm").innerHTML = (b ? '<table style="width:100%;font-size:13px;border-collapse:collapse">' + Object.keys(ADM_KUJI_N).map((g) => "<tr style=\"border-bottom:1px solid #eee\"><td><b>" + g + "상</b></td><td>" + S.nm[g] + "</td><td style=\"text-align:right\">" + ((b.left || {})[g] || 0) + " / " + ADM_KUJI_N[g] + "</td></tr>").join("") + "</table>" +
     '<label>최근 뽑은 사람</label><div class="note">' + ((b.log || []).slice().reverse().map((l) => l.nick + " · " + (l.last ? "🏆 라스트원" : l.g + "상") + " · " + new Date(l.at).toLocaleString()).join("<br>") || "없어요") + "</div>" : "") +
     '<h3 style="margin:22px 0 4px">🎟 새 상자 열기</h3><label>어떤 버전으로 열까요?</label><select id="kujiSer">' +
     Object.keys(KUJI_SER).map((k) => '<option value="' + k + '"' + (k === nextSer ? " selected" : "") + ">" + KUJI_SER[k].theme + " (A " + KUJI_SER[k].nm.A + " · 라스트원 " + KUJI_SER[k].last + ")</option>").join("") + "</select>" +
+    '<label>몇 탄으로 열까요? (지난 번호가 꼬였으면 여기서 고쳐요)</label><input id="kujiNo" type="number" min="1" value="' + nextNo + '">' +
     '<div class="btns"><button class="b1" id="kujiNew">🎟 새 상자 열기</button></div><div class="note">※ 지금 상자는 지난 기록으로 옮겨져요. 남은 장이 있으면 그 장들은 사라져요</div>';
-  $("kujiNew").textContent = "🎟 새 상자 열기 (" + (((b && b.no) || 0) + 1) + "탄)";
+  $("kujiNew").textContent = "🎟 새 상자 열기";
+  if ($("kbFix")) $("kbFix").onclick = async (ev) => { ev.preventDefault(); if (!user) return om("구글로 로그인해 주세요"); const n = +prompt("지금 상자 「" + (b.theme || S.theme) + "」 몇 탄으로 고칠까요?", b.no || 1); if (!(n > 0)) return;
+    try { await db.collection("wordRooms").doc("kuji-box").update({ no: n }); om("지금 상자 번호를 고쳤어요 ✏️", true); openKuji(); } catch (e) { om("안 됐어요: " + (e.code || e.message)); } };
+  // ✏️ 지난 기록 번호 고치기 · 🗑 지우기 (보관함 + 상자 안 기록 둘 다 고쳐요)
+  const khWrite = async (L) => { const m = {}; L.forEach((x) => (m[hk(x)] = x)); const all = Object.values(m).sort((x, y) => (x.openedAt || 0) - (y.openedAt || 0) || (x.no || 0) - (y.no || 0));
+    await db.collection("wordRooms").doc("kuji-history").set({ host: user.uid, list: all.slice(-100), at: Date.now() });
+    if (b) await db.collection("wordRooms").doc("kuji-box").update({ history: all.slice(-30) }); };
+  document.querySelectorAll(".khFix").forEach((el) => (el.onclick = async (ev) => { ev.preventDefault(); if (!user) return om("구글로 로그인해 주세요");
+    const h = hist.find((x) => hk(x) === el.dataset.k); if (!h) return; const n = +prompt("「" + h.theme + "」 몇 탄으로 고칠까요?", h.no); if (!(n > 0)) return;
+    try { await khWrite(hist.filter((x) => x !== h).concat([Object.assign({}, h, { no: n })])); om("번호를 고쳤어요 ✏️", true); openKuji(); } catch (e) { om("안 됐어요: " + (e.code || e.message)); } }));
+  document.querySelectorAll(".khDel").forEach((el) => (el.onclick = async (ev) => { ev.preventDefault(); if (!user) return om("구글로 로그인해 주세요");
+    const h = hist.find((x) => hk(x) === el.dataset.k); if (!h || !confirm(h.no + "탄 「" + h.theme + "」 기록을 지울까요?")) return;
+    try { await khWrite(hist.filter((x) => x !== h)); om("지웠어요", true); openKuji(); } catch (e) { om("안 됐어요: " + (e.code || e.message)); } }));
+  if (b && !(b.history || []).length && !saved.length) $("opsList").insertAdjacentHTML("beforeend", '<div class="note">💡 예전 상자 기록이 없으면 오른쪽 아래 「✍️ 지난 기록 직접 넣기」로 넣어 주세요</div>');
+  // ✍️ 예전에 기록 없이 지나간 상자를 손으로 넣기
+  $("opsForm").insertAdjacentHTML("beforeend", '<h3 style="margin:22px 0 4px">✍️ 지난 기록 직접 넣기</h3><div class="note">예전 관리자 페이지로 열었던 상자는 기록이 안 남았어요. 기억나는 만큼 넣어 두면 지난 기록에 같이 보여요</div>' +
+    '<label>몇 탄</label><input id="khNo" type="number" min="1" value="1"><label>버전</label><select id="khSer">' + Object.keys(KUJI_SER).map((k) => '<option value="' + k + '">' + KUJI_SER[k].theme + "</option>").join("") + "</select>" +
+    '<label>열린 날 (예: 2026-11-20)</label><input id="khDay" placeholder="2026-11-20"><label>🏆 라스트원 (닉네임 · 몰라도 돼요)</label><input id="khLast"><label>A·B·C상 (예: A 워니삐, B 영세 · 몰라도 돼요)</label><input id="khTop">' +
+    '<div class="btns"><button class="b2" id="khAdd">📜 지난 기록에 넣기</button></div>');
+  $("khAdd").onclick = async () => {
+    if (!user) return om("구글로 로그인해 주세요");
+    const ser = $("khSer").value, day = Date.parse($("khDay").value.trim()), no = +$("khNo").value || 1;
+    const top = $("khTop").value.split(",").map((t) => t.trim().match(/^([ABC])\s*상?\s+(.+)$/i)).filter(Boolean).map((m) => ({ g: m[1].toUpperCase(), nick: m[2].trim() }));
+    const h = { no, series: ser, theme: KUJI_SER[ser].theme, openedAt: isFinite(day) ? day : no, soldAt: isFinite(day) ? day : no, drawn: 50, total: 50, lastBy: $("khLast").value.trim() || null, top, manual: true };
+    try { const all = saved.concat(hist, [h]); await kujiHistSave(all); if (b) await db.collection("wordRooms").doc("kuji-box").update({ history: Object.values(all.reduce((m, x) => ((m[(x.openedAt || 0) + "_" + (x.no || 0) + "_" + (x.series || "")] = x), m), {})).sort((x, y) => (x.openedAt || 0) - (y.openedAt || 0) || (x.no || 0) - (y.no || 0)).slice(-30) }); om("지난 기록에 넣었어요 📜", true); openKuji(); } catch (e) { om("안 됐어요: " + (e.code || e.message)); }
+  };
   $("kujiNew").onclick = async () => {
     if (!user) return om("구글로 로그인해 주세요");
     if (b && left > 0 && !confirm("아직 " + left + "장 남았어요. 그래도 새 상자를 열까요?")) return;
-    const ser = $("kujiSer").value, T = KUJI_SER[ser], no = ((b && b.no) || 0) + 1;
+    const ser = $("kujiSer").value, T = KUJI_SER[ser], no = Math.max(1, +$("kujiNo").value || nextNo);
     const nb = { kind: "kuji", host: user.uid, no, series: ser, theme: T.theme, left: Object.assign({}, ADM_KUJI_N), total: 50, drawn: 0, lastBy: null, log: [], top: [],
-      history: b ? hist.concat([kujiSummary(b)]).slice(-30) : [],
+      history: b ? hist.concat([kujiSummary(b)]).slice(-30) : hist.slice(-30),
       news: { text: "🎟 쿠지 " + no + "탄 「" + T.theme + "」 상자가 열렸어요! 광장으로 고고!", at: Date.now() }, openedAt: Date.now() };
-    try { await db.collection("wordRooms").doc("kuji-box").set(nb); om("새 상자를 열었어요! 🎉", true); openKuji(); } catch (e) { om("안 됐어요: " + (e.code || e.message)); }
+    try { if (b) await kujiHistSave(saved.concat(hist, [kujiSummary(b)])); await db.collection("wordRooms").doc("kuji-box").set(nb); om("새 상자를 열었어요! 🎉", true); openKuji(); } catch (e) { om("안 됐어요: " + (e.code || e.message)); }
   };
 }
 
@@ -1093,7 +1134,7 @@ async function openUsers() {
     const presHtml = '<div style="background:#eafaf0;border:2px solid #9ad8b0;border-radius:10px;padding:10px 12px;margin:6px 0 10px">' +
       '<div style="font-weight:700;color:#2f9e6e;font-size:15px">🟢 지금 접속 중 ' + live.length + "명</div>" +
       (live.length ? '<div style="font-size:13px;margin-top:4px">' + live.map((u) => "<b>" + u.nick + "</b> <span style=\"color:#5a6a8a\">(" + (u.where || "?") + ")</span>").join(" · ") + "</div>" : '<div class="note" style="margin:4px 0 0">지금은 아무도 없어요 · 5분 안에 들어온 사람만 보여요</div>') +
-      '<div style="font-size:13px;margin-top:6px">📅 오늘 들어온 사람 <b>' + todayN + "명</b>" + (bdays.length ? " · 🎂 오늘 생일: <b>" + bdays.map((u) => u.nick).join(", ") + "</b>" : "") + "</div></div>";
+      '<div style="font-size:13px;margin-top:6px">📅 오늘 들어온 사람 <b>' + todayN + "명</b>" + (bdays.length ? " · 🎂 오늘 생일: <b>" + bdays.map((u) => u.nick).join(", ") + "</b>" : "") + "</div></div>" + syncErrBox(rows);
     const agoTxt = (ms) => { if (!ms) return ""; const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.round(m / 60) + "시간 전" : Math.round(m / 1440) + "일 전"; };
     $("opsList").innerHTML = '<div class="note">' + rows.length + "명</div>" + presHtml + '<div class="note" style="font-weight:700;color:#2f9e6e">' + plazaLine + "</div>" + '<div id="trvBox" class="note">✈️ 세계여행 불러오는 중…</div>' + recToolHtml();
     recRows = rows; recRender(); trvAdminBox(rows);
@@ -1245,6 +1286,96 @@ async function openPerson(uid) {
   try { const d = await db.collection("users").doc(uid).get(); u = Object.assign({ uid }, d.data() || {}); } catch (e) { $("pBody").innerHTML = '<div class="note">못 불러왔어요: ' + (e.code || e.message) + "</div>"; return; }
   personRender(u);
 }
+// ----- 📋 광장 게시판 (board) · 공지 · 공식 투표 쓰기 · 고정 · 숨기기 · 지우기 · 댓글 보기 -----
+const BOARD_CAT = { notice: "📢 공지", vote: "🗳 투표", free: "💬 자유", want: "🙋 구해요" };
+let boardRows = [], boardSel = null;
+const bEsc = (t) => String(t == null ? "" : t).replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]));
+async function openBoard() {
+  const box = $("boardMain");
+  if (!user) { box.innerHTML = '<div class="note">구글로 로그인해 주세요</div>'; return; }
+  box.innerHTML = '<div class="note">불러오는 중…</div>';
+  try { const s = await db.collection("board").orderBy("at", "desc").limit(150).get(); boardRows = s.docs.map((d) => Object.assign({ id: d.id }, d.data())); }
+  catch (e) { box.innerHTML = '<div class="note">못 불러왔어요: ' + bEsc(e.code || e.message) + ' · Firebase 규칙에 board 를 넣었는지 확인해 주세요</div>'; return; }
+  boardRender();
+}
+function boardRender() {
+  const box = $("boardMain"), now = Date.now(), ago = (ms) => { const m = Math.round((now - ms) / 60000); return m < 60 ? m + "분 전" : m < 1440 ? Math.round(m / 60) + "시간 전" : Math.round(m / 1440) + "일 전"; };
+  const rep = boardRows.filter((p) => (p.reports || 0) > 0 && !p.hidden);
+  const td = new Date().toDateString(), todayN = boardRows.filter((p) => new Date(p.at).toDateString() === td).length;
+  const row = (p) => '<tr style="border-bottom:1px solid #eee' + (p.hidden || (p.reports || 0) >= 3 ? ";opacity:.5;background:#fff3f0" : p.pinned ? ";background:#fff6fa" : "") + '">' +
+    '<td style="padding:5px;white-space:nowrap">' + BOARD_CAT[p.cat] + "</td>" +
+    '<td><a href="#" onclick="boardOpen(\'' + p.id + '\');return false" style="font-weight:700;color:#2a6ab0">' + (p.pinned ? "📌 " : "") + (p.official ? "🏅 " : "") + bEsc(p.title) + "</a>" + (p.hidden ? " <b style=\"color:#d0503a\">숨김</b>" : (p.reports || 0) >= 3 ? " <b style=\"color:#d0503a\">자동 숨김(신고 " + p.reports + ")</b>" : "") + "</td>" +
+    "<td>" + bEsc(p.nick) + '</td><td style="text-align:right;white-space:nowrap">💬' + (p.cmt || 0) + " 👀" + (p.views || 0) + " 💗" + (p.likes || 0) + ((p.reports || 0) ? ' <b style="color:#d0503a">🚩' + p.reports + "</b>" : "") + (p.cat === "vote" ? " 🗳" + (p.total || 0) : "") + (p.cat === "want" ? " 🙋" + (p.join || 0) + "/" + p.max : "") +
+    '</td><td style="white-space:nowrap;color:#8a8a9a">' + ago(p.at) + "</td>" +
+    '<td style="white-space:nowrap"><button class="b2" style="padding:2px 6px" onclick="boardSet(\'' + p.id + '\',\'pinned\')">' + (p.pinned ? "📌 해제" : "📌 고정") + '</button> <button class="b2" style="padding:2px 6px" onclick="boardSet(\'' + p.id + '\',\'hidden\')">' + (p.hidden || (p.reports || 0) >= 3 ? "👀 보이기" : "🙈 숨기기") + '</button> <button class="b3" style="padding:2px 6px" onclick="boardDel(\'' + p.id + "')\">🗑</button></td></tr>";
+  box.innerHTML = '<h2 style="margin:0 0 6px">📋 광장 게시판</h2><div class="note">광장 왼쪽 아래 게시판이에요. 하루 글 3개 · 투표 만들기는 키 80cm부터 하루 1개 · 신고 3번이면 자동으로 숨겨져요 (여기서 👀 보이기 하면 신고 수가 0이 돼요)</div>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0">' +
+    '<div class="pc" style="flex:1;min-width:160px"><div class="t">📝 글</div><div class="b">' + boardRows.length + '</div><div class="s">오늘 ' + todayN + "개</div></div>" +
+    '<div class="pc" style="flex:1;min-width:160px"><div class="t">💬 댓글</div><div class="b">' + boardRows.reduce((a, p) => a + (p.cmt || 0), 0) + '</div><div class="s">글마다 평균 ' + (boardRows.length ? (boardRows.reduce((a, p) => a + (p.cmt || 0), 0) / boardRows.length).toFixed(1) : 0) + "</div></div>" +
+    '<div class="pc" style="flex:1;min-width:160px;' + (rep.length ? "border-color:#f0a090" : "") + '"><div class="t">🚩 신고 들어온 글</div><div class="b">' + rep.length + '</div><div class="s">아래 표에서 빨간 🚩</div></div></div>' +
+    '<details style="margin:8px 0 14px;background:#fffdf3;border:2px solid #ffd34d;border-radius:10px;padding:8px 12px"><summary style="font-weight:700;cursor:pointer">✏️ 공지 · 🏅 공식 투표 쓰기</summary>' +
+    '<label>종류</label><select id="bwCat"><option value="notice">📢 공지 (맨 위 고정)</option><option value="vote">🗳 공식 투표 (🏅 딱지 · 고정)</option><option value="free">💬 공식 글</option></select>' +
+    '<label>제목 (24자)</label><input id="bwTitle" maxlength="24"><label>내용 (300자)</label><textarea id="bwBody" maxlength="300" rows="4" style="width:100%"></textarea>' +
+    '<label>투표 선택지 (/ 로 나눠요 · 2~5개 · 투표일 때만)</label><input id="bwOpts" placeholder="예: 요정 / 공룡 / 별자리"><label>투표 기간 (일)</label><input id="bwDays" type="number" value="3" min="1" max="30">' +
+    '<div class="btns"><button class="b1" id="bwSend">📮 올리기</button></div></details>' +
+    '<div style="overflow:auto"><table style="width:100%;font-size:13px;border-collapse:collapse"><tr style="text-align:left;border-bottom:2px solid #b8c4d8;color:#7a8db3;font-size:11px"><th>종류</th><th>제목</th><th>쓴 사람</th><th style="text-align:right">반응</th><th>언제</th><th></th></tr>' +
+    (boardRows.map(row).join("") || '<tr><td colspan="6" class="note">아직 글이 없어요</td></tr>') + "</table></div>" +
+    '<div id="boardDetail" style="margin-top:14px"></div>';
+  $("bwSend").onclick = boardWrite;
+  if (boardSel) boardOpen(boardSel);
+}
+async function boardWrite() {
+  const cat = $("bwCat").value, title = $("bwTitle").value.trim().slice(0, 24), body = $("bwBody").value.slice(0, 300), now = Date.now();
+  if (!title) return alert("제목을 써 주세요");
+  const opts = cat === "vote" ? $("bwOpts").value.split("/").map((x) => x.trim().slice(0, 16)).filter(Boolean).slice(0, 5) : [];
+  if (cat === "vote" && opts.length < 2) return alert("선택지를 2개 이상 써 주세요");
+  const votes = {}; opts.forEach((o, i) => (votes[i] = 0));
+  const doc = { uid: user.uid, nick: "하이 관리자", badge: "", cat, title, body, opts, votes, total: 0, endAt: cat === "vote" ? now + Math.max(1, +$("bwDays").value || 3) * 86400000 : 0, max: 0, join: 0,
+    cmt: 0, cmtAt: 0, likes: 0, views: 0, reports: 0, official: true, pinned: cat !== "free", hidden: false, at: now };
+  try { await db.collection("board").add(doc); openBoard(); } catch (e) { alert("안 됐어요: " + (e.code || e.message)); }
+}
+async function boardSet(id, k) {
+  const p = boardRows.find((x) => x.id === id); if (!p) return;
+  const upd = {}; if (k === "pinned") upd.pinned = !p.pinned;
+  if (k === "hidden") { const off = p.hidden || (p.reports || 0) >= 3; upd.hidden = !off; if (off) upd.reports = 0; }
+  try { await db.collection("board").doc(id).update(upd); Object.assign(p, upd); boardRender(); } catch (e) { alert("안 됐어요: " + (e.code || e.message)); }
+}
+async function boardDel(id) {
+  const p = boardRows.find((x) => x.id === id); if (!p || !confirm("「" + p.title + "」 글을 지울까요? (되돌릴 수 없어요)")) return;
+  try { await db.collection("board").doc(id).delete(); boardRows = boardRows.filter((x) => x !== p); if (boardSel === id) boardSel = null; boardRender(); } catch (e) { alert("안 됐어요: " + (e.code || e.message)); }
+}
+async function boardOpen(id) {
+  boardSel = id; const p = boardRows.find((x) => x.id === id), el = $("boardDetail"); if (!p || !el) return;
+  el.innerHTML = '<div class="note">불러오는 중…</div>';
+  const ref = db.collection("board").doc(id); let cm = [], rp = [], jn = [];
+  try { cm = (await ref.collection("comments").orderBy("at").get()).docs.map((d) => Object.assign({ id: d.id }, d.data())); } catch (e) { /* */ }
+  try { rp = (await ref.collection("reports").get()).docs.map((d) => d.id); } catch (e) { /* */ }
+  try { if (p.cat === "want") jn = (await ref.collection("joins").get()).docs.map((d) => d.data().nick); } catch (e) { /* */ }
+  const nickOf = (uid) => ((typeof recRows !== "undefined" && recRows.find((u) => u.uid === uid)) || {}).nick || uid.slice(0, 6);
+  const tot = p.total || 0;
+  el.innerHTML = '<div class="pc" style="padding:12px 14px"><div style="font-size:16px;font-weight:700">' + BOARD_CAT[p.cat] + " · " + bEsc(p.title) + '</div><div class="note" style="margin:2px 0 8px">' + bEsc(p.nick) + (p.badge ? " 「" + bEsc(p.badge) + "」" : "") + " · " + new Date(p.at).toLocaleString() + "</div>" +
+    '<div style="white-space:pre-wrap;font-size:14px">' + bEsc(p.body) + "</div>" +
+    (p.cat === "vote" ? '<div style="margin-top:8px">' + (p.opts || []).map((o, i) => { const n = (p.votes || {})[i] || 0, pc = tot ? Math.round(n * 100 / tot) : 0; return '<div style="margin:3px 0;font-size:13px"><div style="display:flex;justify-content:space-between"><b>' + bEsc(o) + "</b><span>" + n + "표 · " + pc + '%</span></div><div style="background:#e6ecf6;border-radius:4px;height:8px"><div style="background:#4a8ae0;height:8px;border-radius:4px;width:' + pc + '%"></div></div></div>'; }).join("") + '<div class="note">' + tot + "명 참여 · " + (p.endAt > Date.now() ? new Date(p.endAt).toLocaleString() + " 마감" : "마감됨") + "</div></div>" : "") +
+    (p.cat === "want" ? '<div class="note">🙋 ' + (p.join || 0) + " / " + p.max + "명: " + bEsc(jn.join(", ") || "아직 없음") + "</div>" : "") +
+    (rp.length ? '<div class="note" style="color:#d0503a">🚩 신고한 사람: ' + rp.map((u) => bEsc(nickOf(u))).join(", ") + "</div>" : "") +
+    '<h3 style="margin:12px 0 4px">💬 댓글 ' + cm.length + "</h3>" +
+    (cm.map((c) => '<div style="font-size:13px;padding:3px 0;border-bottom:1px solid #f0f0f0"><b style="color:#2a6ab0">' + bEsc(c.nick) + "</b> " + bEsc(c.text) + ' <span style="color:#aaa;font-size:11px">' + new Date(c.at).toLocaleString() + '</span> <a href="#" style="color:#c05050;font-size:11px" onclick="boardDelCmt(\'' + id + "','" + c.id + "');return false\">🗑</a></div>").join("") || '<div class="note">댓글이 없어요</div>') + "</div>";
+}
+async function boardDelCmt(pid, cid) {
+  if (!confirm("이 댓글을 지울까요?")) return;
+  const ref = db.collection("board").doc(pid);
+  try { const b = db.batch(); b.delete(ref.collection("comments").doc(cid)); b.update(ref, { cmt: firebase.firestore.FieldValue.increment(-1) }); await b.commit(); const p = boardRows.find((x) => x.id === pid); if (p) p.cmt = Math.max(0, (p.cmt || 1) - 1); boardRender(); } catch (e) { alert("안 됐어요: " + (e.code || e.message)); }
+}
+// ⚠ 기록 올리기 실패한 사람 (게임이 실패 이유를 접속 기록 syncErr 에 남겨요)
+function syncErrWhy(e) { e = String(e || ""); return /permission/i.test(e) ? "서버 규칙에 막혔어요 (Firebase 규칙 확인)" : /invalid|nested|undefined|Unsupported/i.test(e) ? "이상한 값이 섞여 있어요 (코드 수정 필요)" : /quota|resource-exhausted/i.test(e) ? "무료 사용량 초과 (내일 풀려요)" : /unavailable|network|offline|deadline/i.test(e) ? "인터넷이 불안정했어요 (보통 저절로 괜찮아져요)" : /too large|size/i.test(e) ? "기록이 너무 커요 (코드 수정 필요)" : "원인 확인 필요"; }
+function syncErrBox(rows) {
+  const L = rows.filter((u) => u.syncErr && (u.seenAt || 0) > Date.now() - 7 * 86400000);
+  if (!L.length) return '<div style="background:#f3f6fb;border:2px solid #d6deea;border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:13px;color:#5a6a8a">✅ 최근 7일 기록 올리기 실패한 사람 없어요</div>';
+  const esc = (t) => String(t).replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]));
+  return '<div style="background:#fff3f0;border:2px solid #f0a090;border-radius:10px;padding:10px 12px;margin:0 0 10px">' +
+    '<div style="font-weight:700;color:#d0503a;font-size:15px">⚠ 기록 올리기 실패 ' + L.length + '명 <span style="font-weight:400;font-size:12px;color:#8a6a60">(최근 7일 · 이 사람들은 친구·랭킹에 기록이 멈춰 보여요)</span></div>' +
+    L.map((u) => '<div style="font-size:13px;margin-top:5px"><a href="#" onclick="openPerson(\'' + u.uid + '\');return false" style="font-weight:700;color:#2a6ab0">' + esc(u.nick) + "</a> · " + syncErrWhy(u.syncErr) + ' <span style="color:#8a8a9a;font-size:11px">(' + esc(String(u.syncErr).slice(0, 90)) + ")</span></div>").join("") + "</div>";
+}
 function personRender(u) {
   const r = u.rec || {}, b = u.best || {}, U = u.usage || null, now = Date.now(), N = (v) => (+v || 0).toLocaleString();
   const lastAt = Math.max(u.seenAt || 0, u.updatedAt || 0), live = (u.seenAt || 0) > now - 5 * 60000;
@@ -1267,6 +1398,7 @@ function personRender(u) {
   if (act) tips.push("최근 14일 중 <b>" + act + "일</b> 왔어요" + (act >= 12 ? " · 찐 단골 💖" : act <= 3 ? " · 뜸해요" : ""));
   if (s14 && le / s14 > 0.3) tips.push("노는 시간의 " + pct(le, s14) + "가 에너지 부족 상태예요 ⚡");
   if (ci > co * 3 && ci > 2000) tips.push("코인을 거의 안 써요 (+" + N(ci) + " / -" + N(co) + ")");
+  if (u.syncErr) tips.unshift('<span style="color:#d0503a">⚠ 기록 올리기가 실패하고 있어요: <b>' + syncErrWhy(u.syncErr) + '</b> <span style="font-size:11px;color:#8a8a9a">(' + String(u.syncErr).slice(0, 90).replace(/[<>&]/g, "") + ")</span></span>");
   if (!U) tips.push("아직 새 버전 사용량 기록이 없어요 (새 버전으로 게임을 켜면 쌓여요)");
   // 게임 기록 표
   const G = [
