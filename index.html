@@ -85,7 +85,7 @@ input[type=color]{padding:2px;height:36px}
 <nav id="nav" style="display:flex;gap:6px;flex-wrap:wrap;padding:12px 20px 0">
   <button class="tab on" data-sec="today">🏠 오늘</button><button class="tab" data-sec="shop">🛍 상점</button><button class="tab" data-sec="titles">🏅 칭호</button><button class="tab" data-sec="notices">📢 새 소식</button>
   <button class="tab" data-sec="coupons">🎫 쿠폰</button><button class="tab" data-sec="events">🎉 이벤트</button><button class="tab" data-sec="quests">🎯 미션</button><button class="tab" data-sec="words">🔤 끝말 단어</button>
-  <button class="tab" data-sec="liar">🕵️ 라이어</button><button class="tab" data-sec="attend">📅 출석 선물</button><button class="tab" data-sec="merchant">🦝 수상한 상인</button><button class="tab" data-sec="kuji">🎟 쿠지</button><button class="tab" data-sec="ads">📺 광고</button><button class="tab" data-sec="photowall">📸 포토월</button><button class="tab" data-sec="users">👀 친구들 현황</button><button class="tab" data-sec="usage">📊 사용량</button><button class="tab" data-sec="feedback">💬 의견함<span id="fbBadge"></span></button><button class="tab" data-sec="board">📋 게시판</button>
+  <button class="tab" data-sec="liar">🕵️ 라이어</button><button class="tab" data-sec="attend">📅 출석 선물</button><button class="tab" data-sec="merchant">🦝 수상한 상인</button><button class="tab" data-sec="kuji">🎟 쿠지</button><button class="tab" data-sec="ads">📺 광고</button><button class="tab" data-sec="photowall">📸 포토월</button><button class="tab" data-sec="users">👀 친구들 현황</button><button class="tab" data-sec="usage">📊 사용량</button><button class="tab" data-sec="feedback">💬 의견함<span id="fbBadge"></span></button><button class="tab" data-sec="board">📋 게시판</button><button class="tab" data-sec="market">🧺 장터</button>
 </nav>
 <main id="shopMain" class="hide">
   <section class="card">
@@ -144,6 +144,7 @@ input[type=color]{padding:2px;height:36px}
 <div id="pModal" onclick="if(event.target===this)closePerson()"><div class="pm" id="pBody"></div></div>
 <main id="usageMain" style="display:none;padding:14px 20px"></main>
 <main id="boardMain" style="display:none;padding:14px 20px"></main>
+<main id="marketMain" style="display:none;padding:14px 20px"></main>
 <main id="todayMain" style="display:block;padding:14px 20px"><div id="todayBox" class="note">관리자로 로그인하면 오늘 요약이 보여요</div></main>
 <main id="opsMain" class="hide">
   <section class="card"><div id="opsTitle" style="font-weight:800;margin-bottom:8px"></div><div id="opsList"></div><button class="newbtn" id="opsNew">＋ 새로 만들기</button></section>
@@ -633,13 +634,15 @@ document.querySelectorAll("#nav .tab").forEach((b) => (b.onclick = () => {
   sec = b.dataset.sec; renderOpsList.qLoaded = false;
   document.querySelectorAll("#nav .tab").forEach((x) => x.classList.toggle("on", x === b));
   $("shopMain").classList.toggle("hide", sec !== "shop");
-  $("opsMain").classList.toggle("hide", sec === "shop" || sec === "today" || sec === "usage" || sec === "board");
+  $("opsMain").classList.toggle("hide", sec === "shop" || sec === "today" || sec === "usage" || sec === "board" || sec === "market");
+  $("marketMain").style.display = sec === "market" ? "block" : "none";
   $("boardMain").style.display = sec === "board" ? "block" : "none";
   $("todayMain").style.display = sec === "today" ? "block" : "none";
   $("usageMain").style.display = sec === "usage" ? "block" : "none";
   if (sec === "today") return openToday();
   if (sec === "usage") return openUsage();
   if (sec === "board") return openBoard();
+  if (sec === "market") return openMarket();
   if (sec !== "shop") openSec();
 }));
 function om(t, ok) { $("opsMsg").textContent = t; $("opsMsg").style.color = ok ? "#2f9e6e" : "#e0457b"; }
@@ -1365,6 +1368,61 @@ async function boardDelCmt(pid, cid) {
   if (!confirm("이 댓글을 지울까요?")) return;
   const ref = db.collection("board").doc(pid);
   try { const b = db.batch(); b.delete(ref.collection("comments").doc(cid)); b.update(ref, { cmt: firebase.firestore.FieldValue.increment(-1) }); await b.commit(); const p = boardRows.find((x) => x.id === pid); if (p) p.cmt = Math.max(0, (p.cmt || 1) - 1); boardRender(); } catch (e) { alert("안 됐어요: " + (e.code || e.message)); }
+}
+// ----- 🧺 쑥쑥장터: 지금 열린 가판대 · 판매 기록 (marketLog · 영구) · 순위 · 이상한 거래 -----
+let mkAdm = { stalls: [], logs: [], range: 7, q: "" };
+const MK_KIND = { d: "🍲", crop: "🥕", ranch: "🥛", egg: "🥚", fish: "🐟", city: "🌍" };
+async function openMarket() {
+  const box = $("marketMain");
+  if (!user) { box.innerHTML = '<div class="note">구글로 로그인해 주세요</div>'; return; }
+  box.innerHTML = '<div class="note">불러오는 중…</div>';
+  try { mkAdm.stalls = (await db.collection("market").get()).docs.map((d) => Object.assign({ id: d.id }, d.data())); } catch (e) { mkAdm.stalls = []; }
+  mkAdm.logErr = "";
+  try { mkAdm.logs = (await db.collection("marketLog").orderBy("at", "desc").limit(1000).get()).docs.map((d) => Object.assign({ id: d.id }, d.data())); }
+  catch (e) { mkAdm.logs = []; mkAdm.logErr = e.code || e.message; }
+  marketRender();
+}
+function marketRender() {
+  const box = $("marketMain"), now = Date.now(), esc = bEsc, day = 86400000;
+  const ago = (ms) => { const m = Math.round((now - ms) / 60000); return m < 60 ? m + "분 전" : m < 1440 ? Math.round(m / 60) + "시간 전" : Math.round(m / 1440) + "일 전"; };
+  const left = (ms) => { const m = Math.max(0, Math.round((ms - now) / 60000)); return m >= 60 ? Math.floor(m / 60) + "시간 " + (m % 60) + "분" : m + "분"; };
+  const nm = {}; mkAdm.logs.forEach((x) => { if (x.name) nm[x.kind + ":" + x.k] = x.name; }); const nmOf = (x) => nm[x.kind + ":" + x.k] || x.k; // 진열 칸엔 이름이 없어서 판매 기록에서 찾아요
+  const open = mkAdm.stalls.filter((s) => s.until > now).sort((a, b) => (b.earn || 0) - (a.earn || 0));
+  const from = mkAdm.range ? now - mkAdm.range * day : 0;
+  const q = mkAdm.q.trim();
+  const L = mkAdm.logs.filter((x) => x.at >= from && (!q || [x.buyerNick, x.sellerNick, x.name].some((v) => String(v || "").includes(q))));
+  const sum = (a) => a.reduce((t, x) => t + (x.p || 0), 0);
+  const td = new Date(); td.setHours(0, 0, 0, 0); const today = mkAdm.logs.filter((x) => x.at >= td.getTime());
+  // 순위
+  const rank = (key, nk) => { const m = {}; L.forEach((x) => { const k = x[key]; if (!m[k]) m[k] = { nick: x[nk], n: 0, c: 0 }; m[k].n++; m[k].c += x.p || 0; m[k].nick = x[nk] || m[k].nick; }); return Object.values(m).sort((a, b) => b.c - a.c).slice(0, 8); };
+  const items = {}; L.forEach((x) => { const k = x.kind + ":" + x.k; if (!items[k]) items[k] = { name: x.name || x.k, kind: x.kind, n: 0, c: 0 }; items[k].n++; items[k].c += x.p || 0; });
+  const topItems = Object.values(items).sort((a, b) => b.n - a.n).slice(0, 8);
+  // ⚠ 이상한 거래: 한 개 300코인 이상 · 같은 사람끼리 7일에 5번 이상
+  const pair = {}; mkAdm.logs.filter((x) => x.at >= now - 7 * day).forEach((x) => { const k = x.buyer + ">" + x.seller; pair[k] = (pair[k] || 0) + 1; });
+  const odd = (x) => (x.p || 0) >= 300 ? "비싼 거래" : pair[x.buyer + ">" + x.seller] >= 5 ? "같은 사람끼리 자주" : "";
+  const oddL = mkAdm.logs.filter((x) => x.at >= now - 7 * day && odd(x));
+  const oddPairs = Object.entries(pair).filter(([, n]) => n >= 5);
+  const rk = (title, R, unit) => '<div class="pc" style="flex:1;min-width:200px"><div class="t">' + title + "</div>" + (R.length ? R.map((r, i) => '<div style="display:flex;justify-content:space-between;font-size:13px;padding:2px 0"><span>' + (i + 1) + ". <b>" + esc(r.nick || r.name) + "</b>" + (r.kind ? " " + (MK_KIND[r.kind] || "") : "") + '</span><span style="color:#7a8db3">' + r.n + "개 · " + r.c.toLocaleString() + "코인</span></div>").join("") : '<div class="note">없어요</div>') + "</div>";
+  box.innerHTML = '<h2 style="margin:0 0 6px">🧺 쑥쑥장터</h2>' +
+    (mkAdm.logErr ? '<div class="note" style="color:#d0503a">판매 기록을 못 불러왔어요 (' + esc(mkAdm.logErr) + ') · Firebase 규칙에 marketLog 를 넣었는지 확인해 주세요. 지금 열린 가판대는 아래에 보여요.</div>' : '<div class="note">판매 기록은 이번 업데이트부터 쌓여요 (그 전 거래는 판 사람 기기에만 있어요)</div>') +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0">' +
+    '<div class="pc" style="flex:1;min-width:150px"><div class="t">🧺 지금 열린 가판대</div><div class="b">' + open.length + ' / 12</div><div class="s">안 받은 판 돈 ' + open.reduce((t, s) => t + (s.earn || 0), 0).toLocaleString() + "코인</div></div>" +
+    '<div class="pc" style="flex:1;min-width:150px"><div class="t">🛒 오늘 거래</div><div class="b">' + today.length + '개</div><div class="s">' + sum(today).toLocaleString() + "코인</div></div>" +
+    '<div class="pc" style="flex:1;min-width:150px"><div class="t">📅 ' + (mkAdm.range ? mkAdm.range + "일" : "전체") + ' 거래</div><div class="b">' + L.length + '개</div><div class="s">' + sum(L).toLocaleString() + "코인 · 사람 " + new Set(L.map((x) => x.buyer)).size + "명이 샀어요</div></div>" +
+    '<div class="pc" style="flex:1;min-width:150px;' + (oddL.length ? "border-color:#f0a090" : "") + '"><div class="t">⚠ 살펴볼 거래 (7일)</div><div class="b">' + oddL.length + '</div><div class="s">한 개 300코인↑ · 같은 사람끼리 5번↑</div></div></div>' +
+    "<h3>🧺 지금 열린 가판대</h3>" + (open.length ? '<div style="display:flex;gap:10px;flex-wrap:wrap">' + open.map((s) => '<div class="pc" style="flex:1;min-width:260px;max-width:380px"><div style="font-weight:700">' + esc(s.title || s.nick + "네 가판대") + ' <span style="color:#7a8db3;font-weight:400;font-size:12px">· ' + esc(s.nick) + " · ⏰ " + left(s.until) + " 남음</span></div>" +
+      '<div style="font-size:13px;margin:4px 0">' + ((s.slots || []).map((x) => (MK_KIND[x.kind] || "") + " " + esc(nmOf(x)) + " ×" + x.n + " · " + x.p + "코인").join("<br>") || "진열 없음") + "</div>" +
+      '<div class="note">판 돈 ' + (s.earn || 0) + "코인 (아직 안 받음) · 팔린 " + ((s.sold || {}).n || 0) + "개</div>" +
+      ((s.log || []).length ? '<div style="font-size:12px;color:#5a6a8a;margin-top:4px">' + s.log.slice().reverse().slice(0, 6).map((l) => "🛒 " + esc(l.nick) + " · " + esc(nmOf(l)) + " · " + l.p + "코인 · " + ago(l.at)).join("<br>") + "</div>" : "") + "</div>").join("") + "</div>" : '<div class="note">지금 열린 가판대가 없어요</div>') +
+    '<h3 style="margin-top:16px">🏆 순위</h3><div style="display:flex;gap:10px;flex-wrap:wrap">' + rk("💰 많이 판 사람", rank("seller", "sellerNick")) + rk("🛒 많이 산 사람", rank("buyer", "buyerNick")) + rk("📦 많이 팔린 물건", topItems) + "</div>" +
+    (oddPairs.length ? '<div class="pc" style="margin-top:10px;border-color:#f0a090"><div class="t" style="color:#d0503a">⚠ 같은 사람끼리 자주 거래 (7일 · 5번 이상)</div>' + oddPairs.map(([k, n]) => { const x = mkAdm.logs.find((l) => l.buyer + ">" + l.seller === k) || {}; return '<div style="font-size:13px">🛒 ' + esc(x.buyerNick) + " → 💰 " + esc(x.sellerNick) + " · " + n + "번 · " + sum(mkAdm.logs.filter((l) => l.at >= now - 7 * day && l.buyer + ">" + l.seller === k)).toLocaleString() + "코인</div>"; }).join("") + "</div>" : "") +
+    '<h3 style="margin-top:16px">🧾 판매 기록</h3><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px">' +
+    [1, 7, 30, 0].map((r) => '<button class="' + (mkAdm.range === r ? "b1" : "b2") + '" style="padding:3px 10px" onclick="mkAdm.range=' + r + ';marketRender()">' + (r ? (r === 1 ? "24시간" : r + "일") : "전체") + "</button>").join("") +
+    '<input id="mkQ" placeholder="닉네임 · 물건 찾기" value="' + esc(mkAdm.q) + '" style="width:180px;margin:0"> <button class="b2" style="padding:3px 10px" onclick="openMarket()">↻ 새로고침</button></div>' +
+    '<div style="overflow:auto;max-height:520px"><table style="width:100%;font-size:13px;border-collapse:collapse"><tr style="text-align:left;border-bottom:2px solid #b8c4d8;color:#7a8db3;font-size:11px"><th>언제</th><th>🛒 산 사람</th><th>💰 판 사람</th><th>물건</th><th style="text-align:right">가격</th><th></th></tr>' +
+    (L.slice(0, 400).map((x) => { const o = odd(x); return '<tr style="border-bottom:1px solid #eee' + (o ? ";background:#fff3f0" : "") + '"><td style="padding:4px;white-space:nowrap;color:#8a8a9a">' + new Date(x.at).toLocaleString() + "</td><td><b>" + esc(x.buyerNick) + "</b></td><td>" + esc(x.sellerNick) + "</td><td>" + (MK_KIND[x.kind] || "") + " " + esc(x.name || x.k) + '</td><td style="text-align:right">' + (x.p || 0).toLocaleString() + "</td><td>" + (o ? '<b style="color:#d0503a;font-size:11px">⚠ ' + o + "</b>" : "") + "</td></tr>"; }).join("") || '<tr><td colspan="6" class="note">기록이 없어요</td></tr>') + "</table></div>" +
+    (L.length > 400 ? '<div class="note">앞의 400개만 보여요 · 기간을 줄이거나 찾기로 좁혀 보세요</div>' : "");
+  const q2 = $("mkQ"); if (q2) { q2.oninput = () => { mkAdm.q = q2.value; clearTimeout(mkAdm.t); mkAdm.t = setTimeout(() => { marketRender(); const n = $("mkQ"); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 300); }; }
 }
 // ⚠ 기록 올리기 실패한 사람 (게임이 실패 이유를 접속 기록 syncErr 에 남겨요)
 function syncErrWhy(e) { e = String(e || ""); return /permission/i.test(e) ? "서버 규칙에 막혔어요 (Firebase 규칙 확인)" : /invalid|nested|undefined|Unsupported/i.test(e) ? "이상한 값이 섞여 있어요 (코드 수정 필요)" : /quota|resource-exhausted/i.test(e) ? "무료 사용량 초과 (내일 풀려요)" : /unavailable|network|offline|deadline/i.test(e) ? "인터넷이 불안정했어요 (보통 저절로 괜찮아져요)" : /too large|size/i.test(e) ? "기록이 너무 커요 (코드 수정 필요)" : "원인 확인 필요"; }
