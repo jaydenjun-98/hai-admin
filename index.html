@@ -1149,7 +1149,7 @@ async function openUsers() {
 </script>
 <script>
 // ================= 📊 사용량 (게임 js/usage.js 가 users/{uid}.usage 에 올려요) =================
-const UPL = { room: "🏠 방", attic: "🪜 다락방", smallroom: "🚪 작은방", yard: "🌳 마당", backyard: "🥕 뒷마당", kitchen: "🍳 부엌", ranch: "🐮 목장", roof: "🌙 옥상",
+const UPL = { room: "🏠 방", attic: "🪜 다락방", smallroom: "🚪 작은방", yard: "🌳 마당", backyard: "🥕 뒷마당", fishing: "🎣 낚시 중", kitchen: "🍳 부엌", ranch: "🐮 목장", roof: "🌙 옥상",
   plaza: "🏛 광장", skate: "⛸ 스케이트장", playroom: "🎲 놀이방", choir: "🎶 합창단", academy: "🎓 학원", job: "💼 알바", park: "🎡 놀이공원", cross: "🚦 길 건너기",
   travel: "✈️ 세계여행", shop: "🛍 상점", friends: "👥 친구 · 편지", visit: "🏡 친구 집", notes: "📒 수첩 · 도감", album: "📷 앨범", map: "🗺 지도", gen: "🥚 세대",
   minigame: "🎮 놀이 메뉴", anchovy: "🐟 멸치잡기", growrun: "🏃 쑥쑥런", beat: "🥁 쑥쑥비트", stairs: "🪜 쑥쑥계단 · 쑥쑥별", word: "🔤 끝말잇기(하이랑)", petgame: "🐾 펫 놀이", event: "🎄 이벤트 화면", etc: "기타" };
@@ -1271,6 +1271,40 @@ function usgRender() {
     sec("⏰ 시간대 (한국 시간 · 모두 합친 노는 시간)", usgBar(C.hr, C.hr.map((_, i) => i), "#b9a0f0", hm)) +
     sec("👤 사람별 (닉네임을 누르면 한 사람 자세히)", '<div style="overflow:auto"><table style="width:100%;font-size:12px;border-collapse:collapse"><tr style="color:#7a8db3;font-size:11px;text-align:right;border-bottom:2px solid #b8c4d8"><th style="text-align:left">닉네임</th><th>들어온 날</th><th>총 시간</th><th>하루 평균</th><th>하루 켜는 횟수</th><th style="text-align:left">자주 가는 곳</th><th>보유 코인</th><th>에너지 부족</th><th style="text-align:left">기기</th><th style="text-align:left">버전</th></tr>' + people + "</table></div>" +
       '<div class="note" style="margin-top:6px">에너지 부족 = 노는 시간 중 에너지 10 미만이던 비율 · 버전이 빨간색이면 새로고침을 안 한 거예요</div>');
+  box.insertAdjacentHTML("beforeend", usgFishHtml(C, sec, card));
+}
+// 🎣 낚시 칸 (+ 🐾 펫 놀이 판 수) · 게임 20261211 이후 버전부터 쌓여요
+function usgFishHtml(C, sec, card) {
+  const esc = (t) => String(t == null ? "" : t).replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]));
+  const rows = usgRows.filter((u) => u.usage), today = C.today, wk = new Set(C.days.slice(-7));
+  const P = rows.map((u) => {
+    const d = u.usage.d || {}, f = u.usage.fish || {}; let t = 0, w = 0, m = 0, all = 0, pg = 0, sec_ = 0;
+    for (const k in d) { const b = d[k] || {}; if (k === today) t = b.fc || 0; if (wk.has(k)) { w += b.fc || 0; m += b.fm || 0; pg += b.pg || 0; sec_ += ((b.p || {}).fishing || [0, 0])[1]; } if (C.days.includes(k)) all += b.fc || 0; }
+    return { uid: u.uid, nick: u.nick, lv: f.lv || u.fishLv || 0, caught: f.caught || 0, dex: f.dex || 0, rod: f.rod || "", fl: f.fl || "", own: f.own || [], t, w, m, pg, s: sec_, has: !!u.usage.fish, pet: u.usage.pet || {} };
+  });
+  const H = P.filter((x) => x.has);
+  if (!H.length) return sec("🎣 낚시", '<div class="note">아직 기록이 없어요 · 새 게임 버전을 켠 사람부터 쌓여요</div>');
+  const daily = C.days.slice(-7).map((d) => { let n = 0, ppl = 0; for (const u of rows) { const b = (u.usage.d || {})[d]; if (b && b.fc) { n += b.fc; ppl++; } } return { d, n, ppl }; });
+  const bands = [["Lv.1~9", 1, 9], ["Lv.10~19 🌈", 10, 19], ["Lv.20~29", 20, 29], ["Lv.30+ 🏆", 30, 999]].map(([l, a, b]) => [l, H.filter((x) => x.lv >= a && x.lv <= b).length]);
+  const wkC = H.reduce((a, x) => a + x.w, 0), wkM = H.reduce((a, x) => a + x.m, 0), fishers = H.filter((x) => x.w > 0).length;
+  const hm = (v) => (v >= 3600 ? Math.floor(v / 3600) + "시간 " : "") + Math.round((v % 3600) / 60) + "분";
+  const gearN = (id) => H.filter((x) => (x.own || []).includes(id)).length, useN = (k, id) => H.filter((x) => x[k] === id).length;
+  const top = H.slice().sort((a, b) => b.w - a.w || b.lv - a.lv).slice(0, 30);
+  const petTot = H.reduce((a, x) => a + x.pg, 0);
+  const petBest = (k) => P.filter((x) => x.pet[k]).sort((a, b) => b.pet[k] - a.pet[k]).slice(0, 3).map((x) => esc(x.nick) + " " + x.pet[k]).join(" · ") || "-";
+  return sec("🎣 낚시 (최근 7일)",
+    '<div style="display:flex;gap:10px;flex-wrap:wrap">' +
+    card("🎣", "낚은 물고기", wkC.toLocaleString() + "마리", "놓친 거 " + wkM + " · 성공률 " + (wkC + wkM ? Math.round(wkC * 100 / (wkC + wkM)) : 0) + "%") +
+    card("👥", "낚시한 사람", fishers + "명", "기록 있는 사람 " + H.length + "명 중") +
+    card("🌈", "무지개 찌", gearN("fl3") + "명 가짐", "지금 끼운 사람 " + useN("fl", "fl3") + "명") +
+    card("🏆", "황금 낚싯대", gearN("rod3") + "명 가짐", "지금 끼운 사람 " + useN("rod", "rod3") + "명") + "</div>" +
+    '<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px"><div style="flex:2;min-width:300px"><b style="font-size:13px">📈 하루별 낚은 물고기</b>' +
+    usgBar(daily.map((x) => x.n), daily.map((x) => +x.d.slice(8) + "일"), "#6fc8ff", (v) => v + "마리") + "</div>" +
+    '<div style="flex:1;min-width:200px"><b style="font-size:13px">🎚 낚시 레벨</b>' + usgBar(bands.map((x) => x[1]), bands.map((x) => x[0]), "#b9a0f0", (v) => v + "명") + "</div></div>" +
+    '<div style="overflow:auto;margin-top:10px"><table style="width:100%;font-size:12px;border-collapse:collapse"><tr style="color:#7a8db3;font-size:11px;text-align:right;border-bottom:2px solid #b8c4d8"><th style="text-align:left">사람</th><th>레벨</th><th>오늘</th><th>7일</th><th>놓침</th><th>낚시 시간</th><th>전체 낚음</th><th>도감</th><th style="text-align:left;padding-left:8px">도구</th></tr>' +
+    top.map((x) => '<tr style="text-align:right;border-bottom:1px solid #eef"><td style="text-align:left;padding:3px"><a href="#" onclick="openPerson(\'' + x.uid + '\');return false" style="font-weight:700;color:#2a6ab0">' + esc(x.nick) + "</a></td><td>" + (x.lv >= 30 ? "🏆" : x.lv >= 10 ? "🌈" : "") + "Lv." + x.lv + "</td><td>" + x.t + "</td><td><b>" + x.w + "</b></td><td>" + x.m + "</td><td>" + hm(x.s) + "</td><td>" + x.caught + "</td><td>" + x.dex + '</td><td style="text-align:left;padding-left:8px">' + (x.rod === "rod3" ? "🏆 황금 낚싯대 · " : "") + (x.fl === "fl3" ? "🌈 무지개 찌" : x.fl === "fl2" ? "황금 찌" : "") + "</td></tr>").join("") + "</table></div>" +
+    '<div style="margin-top:12px;font-size:13px"><b>🐾 펫 놀이</b> · 7일 동안 ' + petTot + '판 <span class="note">(최고 기록: 🐶 ' + petBest("dog") + " / 🐱 " + petBest("cat") + " / 🐹 " + petBest("ham") + " / 🦜 " + petBest("parrot") + ")</span></div>" +
+    '<div class="note" style="margin-top:6px">낚시 시간 = 연못에 찌를 던진 뒤부터 결과까지 (텃밭에 있던 시간은 「🥕 뒷마당」으로 따로 세요)</div>');
 }
 async function usgSaveNote(k) {
   const v = $("usgNote").value.trim(); usgNotes[k] = v;
@@ -1471,7 +1505,7 @@ function personRender(u) {
   const life = [
     ["🧸 돌보기", [["간식", r.ev_snack], ["쓰다듬기", r.ev_pet], ["체조", r.ev_exercise], ["하이파이브", r.ev_highfive], ["바퀴벌레", r.bugs]]],
     ["🌳 마당", [["땅 파기", r.digs], ["발굴 도감", r.digDex], ["달걀", r.eggs], ["상인 거래", r.merchantTrades], ["너구리 부탁", r.favors], ["눈사람", r.snowman]]],
-    ["🥕 뒷마당 · 🍳 부엌 · 🐮 목장", [["수확", r.harvest], ["낚은 물고기", r.fishCaught], ["연못 도감", r.fishDex], ["요리", r.kitCook], ["요리 도감", r.kitDex], ["도시락", r.kitLunch], ["목장 동물", r.ranchAnimals], ["트러플", r.truffles]]],
+    ["🥕 뒷마당 · 🍳 부엌 · 🐮 목장", [["수확", r.harvest], ["낚시 레벨", (u.usage && u.usage.fish && u.usage.fish.lv) || u.fishLv || "-"], ["낚은 물고기", r.fishCaught], ["연못 도감", r.fishDex], ["요리", r.kitCook], ["요리 도감", r.kitDex], ["도시락", r.kitLunch], ["목장 동물", r.ranchAnimals], ["트러플", r.truffles]]],
     ["🏛 광장", [["⛸ 바퀴", r.skateLaps], ["묘기", r.skateTricks], ["떼 스케이트", r.skateGroup], ["간식", r.skateSnacks], ["춤", r.dances], ["떼춤", r.groupDance], ["꽃 선물", r.flowersSent], ["쿠지", r.kuji], ["캡슐", r.gacha], ["피규어", r.figures], ["나그네", r.nagne], ["요가", r.plazaYoga], ["파티", r.plazaParty]]],
     ["🌙 옥상 · 🎓 학원 · 💼 알바", [["구름 도감", r.cloudDex], ["별자리", r.starDex], ["빨래", r.laundry], ["수업", r.lessons], ["알바", r.jobs]]],
     ["👥 친구", [["친구", r.friends], ["놀러 감", r.visits], ["선물", r.giftsSent], ["편지", r.letters], ["메모", r.memos], ["확성기", r.shoutsUsed], ["💛 고마움", r.thx]]],
