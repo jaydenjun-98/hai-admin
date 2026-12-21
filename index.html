@@ -157,7 +157,12 @@ input[type=color]{padding:2px;height:36px}
 // ---------- 설정 ----------
 const GAME_URL = (location.protocol === "file:" || location.hostname === "localhost") ? "../hai-kiugi/" : "https://haifi-room.netlify.app/";
 const FB_VER = "10.14.1";
-const firebaseConfig = {
+// 🧪 7-1단계: 관리자도 실제 프로젝트 · 테스트 프로젝트를 골라서 써요 (세대별 해금 숫자 같은 시험은 테스트 프로젝트에서)
+//  · 테스트 프로젝트 설정은 아래 ADMIN_TEST_FIREBASE 의 null 대신 붙여 넣어요 (게임 js/fbtest.js 와 같은 내용)
+//  · 고르는 곳: 화면 맨 위 「연결」 버튼 (이 브라우저에 기억)
+const ADMIN_TEST_FIREBASE = null;
+const ADM_ENV = (() => { let e = "prod"; try { e = localStorage.getItem("haiAdmEnv") || "prod"; } catch (x) { /* */ } if (/[?&]env=test/.test(location.search)) e = "test"; if (/[?&]env=prod/.test(location.search)) e = "prod"; return e === "test" ? "test" : "prod"; })();
+const PROD_FIREBASE = {
   apiKey: "AIzaSyBegEmP9mGE9Q8sDscJ2SvYW6RkylssPl8",
   authDomain: "haifi-room.firebaseapp.com",
   projectId: "haifi-room",
@@ -165,6 +170,8 @@ const firebaseConfig = {
   messagingSenderId: "243660189970",
   appId: "1:243660189970:web:b3c61cb9db8642b66703cb",
 };
+const firebaseConfig = ADM_ENV === "test" ? ADMIN_TEST_FIREBASE : PROD_FIREBASE;
+function admEnvSwitch() { try { localStorage.setItem("haiAdmEnv", ADM_ENV === "test" ? "prod" : "test"); } catch (x) { /* */ } location.href = location.pathname; }
 const HEIGHT_STEPS = { 1: 50, 2: 52, 3: 55, 4: 58, 5: 62, 6: 67, 7: 73, 8: 80, 9: 88, 10: 100 };
 const SLOTS = {
   head: { name: "👒 모자 (머리)", wear: true, tab: "옷", max: [64, 64] },
@@ -194,6 +201,15 @@ let tab = "custom", custom = {}, overrides = {}, sel = null; // sel: { kind: "cu
 function loadScript(src) {
   return new Promise((ok, fail) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => fail(new Error(src)); document.head.appendChild(s); });
 }
+// 지금 어느 프로젝트에 연결됐는지 맨 위에 크게 (실제 = 빨강 · 테스트 = 초록)
+function admEnvBar() {
+  const el = document.createElement("div"); el.id = "admEnv";
+  const t = ADM_ENV === "test";
+  el.style.cssText = "position:sticky;top:0;z-index:50;display:flex;gap:10px;align-items:center;justify-content:center;padding:6px 10px;font-weight:800;color:#fff;background:" + (t ? "#2e8b57" : "#c8283c");
+  el.innerHTML = (t ? "🧪 테스트 프로젝트 (" + ((ADMIN_TEST_FIREBASE && ADMIN_TEST_FIREBASE.projectId) || "설정 없음") + ") · 실제 유저에게 영향 없음" : "⚠ 실제 프로젝트 (haifi-room) · 저장하면 실제 유저 모두에게 적용돼요")
+    + ' <button style="font-weight:800;border-radius:8px;border:0;padding:3px 10px;cursor:pointer" onclick="admEnvSwitch()">연결: ' + (t ? "실제로 바꾸기" : "테스트로 바꾸기") + "</button>";
+  document.body.prepend(el);
+}
 function say(t, ok) { $("msg").textContent = t; $("msg").style.color = ok ? "#2f9e6e" : "#e0457b"; }
 
 // ---------- 시작 ----------
@@ -207,6 +223,8 @@ function say(t, ok) { $("msg").textContent = t; $("msg").style.color = ok ? "#2f
     // 선물 · 상인 · 발굴 옷 · ✈️ 여행 기념품 · ⛸ 스케이트 세트도 보이게 (못 받아도 괜찮아요)
     for (const f of ["nail-art.js", "gen2.js", "gameseeds.js", "faideco.js", "yard.js", "merchant.js", "merchant-items.js", "merchant-req.js", "kuji.js", "travel-art.js", "xmas.js", "xmas2.js", "veteran.js", "bond.js", "nagne.js", "skate.js", "outfits.js", "furniture.js", "sets2.js", "season3.js", "admin-extra.js"]) { try { await loadScript(GAME_URL + "js/" + f); } catch (e) { /* 괜찮아요 */ } }
   } catch (e) { $("empty").textContent = "필요한 파일을 못 받았어요: " + e.message; return; }
+  admEnvBar();
+  if (!firebaseConfig || (ADM_ENV === "test" && firebaseConfig.projectId === "haifi-room")) { $("empty").textContent = ADM_ENV === "test" ? "🧪 테스트 프로젝트 설정(ADMIN_TEST_FIREBASE)이 비어 있거나 실제 프로젝트예요. 관리자 파일 위쪽에 테스트 설정을 붙여 넣어 주세요." : "설정 오류"; return; }
   firebase.initializeApp(firebaseConfig);
   auth = firebase.auth(); db = firebase.firestore();
   fillSelects();
@@ -565,6 +583,8 @@ $("delBtn").onclick = async () => {
 <script>
 // ================= 운영 메뉴 (칭호 · 소식 · 쿠폰 · 이벤트 · 단어 · 라이어 · 출석 · 현황) =================
 const STATS = {
+  adv_lv: "🚂 모험 · 모험 레벨", adv_party: "🚂 모험 · 원정대 성공 횟수", adv_king: "🚂 모험 · 버섯 대왕 원정 성공", adv_queen: "🚂 모험 · 포자 여왕 원정 성공", adv_quests: "🚂 모험 · 역장 의뢰 완료 수", adv_stamps: "🚂 모험 · 역장 도장 수",
+  adv_cook: "🚂 모험 · 모험 요리 만든 횟수", adv_dex: "🚂 모험 · 모험 요리 도감 칸 수", adv_flower: "🚂 모험 · 포자 꽃 보호막 깬 횟수", adv_photos: "🚂 모험 · 원정대 기념사진 수", adv_noHurt: "🚂 모험 · 안 맞고 원정 성공 횟수", adv_slot: "🚂 모험 · 장신구 칸 강화 합계", adv_cos: "🚂 모험 · 모은 외형 수",
   wordWin1: "끝말잇기 · 아기 하이 이긴 횟수", wordWin2: "끝말잇기 · 똑똑 하이 이긴 횟수", wordWin3: "끝말잇기 · 박사 하이 이긴 횟수", midWin1: "가운데 잇기 · 아기 하이 이긴 횟수", midWin2: "가운데 잇기 · 똑똑 하이 이긴 횟수", midWin3: "가운데 잇기 · 박사 하이 이긴 횟수", midChain: "가운데 잇기 · 한 판 최고 이어간 단어", wordChain: "끝말잇기 · 한 판 최고 이어간 단어",
   woWins: "놀이방 · 끝말잇기 1등 횟수", liarWins: "놀이방 · 라이어 승리 횟수", mafiaWins: "놀이방 · 마피아 승리 횟수", playroomGames: "놀이방 · 라이어+마피아 판 수",
   anchovyBest: "멸치잡기 · 최고 점수", growrunBest: "쑥쑥런 · 최고 점수", stairsBest: "쑥쑥계단 · 최고 계단",
@@ -572,6 +592,7 @@ const STATS = {
   height: "하이 · 키 (cm)", gen: "하이 · 세대", attend: "하이 · 출석 일수", secrets: "하이 · 찾은 비밀 수", dex: "하이 · 바다 도감 종류",
   friends: "친구 · 친구 수", visits: "친구 · 친구 집 놀러 간 횟수", giftsSent: "친구 · 선물 보낸 횟수", shoutsUsed: "친구 · 확성기 쓴 횟수",
   adsWatched: "📺 광고 · 끝까지 본 횟수", pwPosts: "📸 포토월 · 네컷 건 횟수", ev_snack: "돌보기 · 간식 준 횟수", ev_pet: "돌보기 · 쓰다듬은 횟수", ev_exercise: "돌보기 · 체조 횟수", ev_harvest: "돌보기 · 화단 수확 횟수", ev_highfive: "돌보기 · 하이파이브 횟수", digs: "마당 · 땅 판 횟수", digDex: "마당 · 발굴 도감 종류", merchantTrades: "마당 · 상인과 거래한 횟수", bugs: "방 · 바퀴벌레 쫓은 횟수", yardEvents: "마당 · 이벤트 성공 횟수", snowman: "마당 · 눈사람 만든 횟수", moonRabbit: "마당 · 달토끼 만난 횟수", flowersSent: "광장 · 꽃 선물한 횟수", dances: "광장 · 춤춘 횟수", groupDance: "광장 · 떼춤 성공 횟수", plazaYoga: "광장 · 아침 요가 참여 횟수", plazaParty: "광장 · 저녁 댄스파티 참여 횟수", plazaFire: "광장 · 불꽃놀이 참여 횟수", omokWins: "광장 · 오목 이긴 횟수", bingoWins: "광장 · 빙고 1등 횟수", bingoPlays: "광장 · 빙고 참가 횟수", eggs: "마당 · 주운 달걀 수", cloudDex: "옥상 · 구름 도감 종류", starDex: "옥상 · 별자리 도감 종류", laundry: "옥상 · 빨래 말린 횟수", lessons: "학원 · 수업 들은 횟수", memos: "친구 · 다락방 메모 붙인 횟수", kuji: "광장 · 쿠지 뽑은 횟수", skateLaps: "스케이트장 · 돈 바퀴 수", kitDex: "부엌 · 요리 도감 수", harvest: "뒷마당 · 텃밭 수확 개수", fishDex: "뒷마당 · 연못 도감 종류", fishCaught: "뒷마당 · 낚은 물고기 수", kitCook: "부엌 · 요리한 횟수", merchOrder: "너구리 · 요리 주문 들어준 횟수", cupWins: "뒷마당 · 낚시 대회 1등 횟수", xgiftSent: "크리스마스 · 선물 상자 보낸 수", compost: "부엌 · 만든 퇴비 수", ranchAnimals: "목장 · 키우는 동물 수", truffles: "목장 · 찾은 트러플", kitLunch: "부엌 · 도시락 보낸 횟수", skateGroup: "스케이트장 · 떼 스케이트 성공", skateSnacks: "스케이트장 · 간식 먹은 횟수", eggDex: "마당 · 달걀 도감 종류", gacha: "광장 · 캡슐 뽑기 횟수", figures: "광장 · 모은 피규어 종류", jobs: "알바 · 전체 알바 횟수", job_cafe: "알바 · 카페 알바 횟수", job_flower: "알바 · 꽃집 알바 횟수", job_post: "알바 · 우체국 알바 횟수",
+  letters: "친구 · 받은 손편지 수", mkSold: "🧺 장터 · 판 개수", mkBought: "🧺 장터 · 산 개수", mkGranny: "🧺 장터 · 토리 할머니한테 판 개수", mkCrop: "🧺 장터 · 판 작물", mkRanch: "🧺 장터 · 판 목장 · 달걀", mkDish: "🧺 장터 · 판 요리", mkCity: "🧺 장터 · 판 특산물", kitKorea: "🍳 부엌 · 국내 요리 도감 수",
   play_choir: "합창단 · 함께 부른 판 수", petPlay: "펫 · 같이 논 횟수", kitEat: "부엌 · 요리 먹은 횟수", nagne: "광장 · 나그네 도와준 횟수", crossBest: "🚦 길 건너기 · 최고 줄", parkVisits: "🎡 놀이공원 · 간 횟수", coreBest: "🌍 쑥쑥별 속 · 최고 깊이", coreFound: "🌍 쑥쑥별 속 · 고향 마을 가 봄", dusikJeong: "🐹 두식이 · 정", pongJeong: "👻 퐁실이 · 정", playMin: "⏱ 전체 접속 시간 (분)", skateTricks: "스케이트장 · 묘기 횟수", skateAttend: "스케이트장 · 이번 겨울 온 날",
 };
 const DAY = 86400000;
@@ -672,6 +693,12 @@ const BASE_TITLES = [
   ["🐾 동물 인형옷 세트", "포근 곰돌이 · 깡총 토끼 · 냥냥 펀치 · 쿵쾅 공룡 (인형옷 + 소품 3개)"],
   ["🥕🎣 뒷마당", "꼬마 농부 (첫 수확) · 텃밭 대장 (수확 100개) · 연못 낚시왕 (연못 도감 50종)"],
   ["🍳 부엌", "꼬마 셰프 (셰프 세트 4개) · 동네 셰프 (도감 10종) · 요리 박사 (20종) · 전설의 주방장 (30종) · 불꽃 요리사 (까만 덩어리 10번) · 도시락 배달부 (도시락 30번)"],
+  ["🧸 피규어 캡슐", "뽑기 마스터 (1탄 세트 옷 20종) · 인형옷 수집가 (2탄 인형옷 12종)"],
+  ["🎍 새해 (12/31 ~ 1/2)", "(해) 복 받은 하이 (새해 미션 4개 · 예: 2027 복 받은 하이) · (해) 첫 순간 (0시에 광장에 있기)"],
+  ["🎣 낚시 레벨 · ★ · 메달", "초보 강태공 (Lv.10) · 베테랑 강태공 (Lv.20) · 전설의 강태공 (Lv.30) · 연못의 달인 (★3) · 낚시의 신 (★10) · 대물 사냥꾼 (금 메달 10종) · 연못 박물관장 (금 메달 전부)"],
+  ["🐉 신화 물고기 (낚시 Lv.30부터)", "연못의 수호자 (신화 4종) · 용을 낚은 자 (연못의 용) · 세트 옷 칭호: 달빛의 낚시꾼 · 천둥의 낚시꾼 · 얼음의 낚시꾼 · 벚꽃의 낚시꾼 · 용궁의 낚시꾼"],
+  ["👩‍🍳 요리사 레벨 · ⭐ 요리 별", "동네 맛집 사장 (Lv.10) · 손맛 장인 (Lv.20) · 요리의 신 (Lv.30) · 식재료 도감: 장보기 달인 · 텃밭 · 목장 일꾼 · 귀한 재료 사냥꾼 · 보물 재료 탐험가 · 전설의 식재료 수집가 · 요리 탭 완성: 기본기 탄탄 · 특별한 손맛 · 세계의 맛 탐험가 · 텃밭 요리사 · 팔도 요리왕 · 전설의 요리사"],
+  ["✈️ 하이캄 마일", "구름 위 여행자 (누적 10,000마일)"],
   ["그 밖", "100일 단짝 (출석 100일) · 파이의 단짝 (파이 ♥100) · 메리 하이마스 (12월 25일) · 땅속 탐험가 (발굴 도감 30종) · 상인의 단골 (단골 도장 10개)"],
 ];
 function baseTitlesHtml() {
@@ -749,6 +776,7 @@ function fillOps(d, id) {
       rd.readAsDataURL(f); };
   }
   $("opsHide").textContent = d.hidden ? "👀 다시 켜기" : "🙈 숨기기";
+  if (sec === "notices") noticePreviewInit(d);
   if (sec === "quests") { // 👀 게임에서 이렇게 떠요
     $("opsForm").insertAdjacentHTML("afterbegin", '<div style="margin-bottom:12px"><div class="note" style="margin:0 0 4px">👀 게임 화면에서 이렇게 떠요 (왼쪽 위 · 첫날 할 일 밑)</div><div style="background:#fdf2e4;border:2px solid #e8d6b8;border-radius:10px;padding:10px;position:relative;height:64px;overflow:hidden"><div style="position:absolute;left:10px;top:6px;font:700 12px sans-serif;color:#8a9ab8">아기 하이</div><div id="qPrev" style="position:absolute;left:10px;top:26px;display:inline-flex;gap:3px"></div></div></div>');
     const upd = () => { const t = ($("f_title") || {}).value || "(미션 문구)", n = +(($("f_n") || {}).value || 1), c = +(($("f_coins") || {}).value || 0), go = ($("f_go") || {}).value;
@@ -756,6 +784,32 @@ function fillOps(d, id) {
       $("qPrev").innerHTML = '<span style="display:inline-block;background:#e6f3ff;border:2px solid #2a2030;padding:2px 8px;font:700 12px sans-serif;color:#2a5aa8;white-space:nowrap;max-width:440px;overflow:hidden;text-overflow:ellipsis">' + label.replace(/</g, "&lt;") + '</span><span style="display:inline-block;background:#f4f4f8;border:2px solid #2a2030;padding:2px 6px;font:700 12px sans-serif;color:#8a8a9a">✕</span>'; };
     ["f_title", "f_n", "f_coins", "f_go"].forEach((k) => { const el = $(k); if (el) { el.oninput = upd; el.onchange = upd; } }); upd();
   }
+}
+// 📰 새 소식 미리보기: 게임의 「하이 소식」 창과 같은 크기 · 글씨로 그려서 잘리는 줄을 미리 알려 줘요 (게임 ops.js drawNews 와 맞춰요)
+function noticePreviewInit(d) {
+  $("opsForm").insertAdjacentHTML("afterbegin", '<div style="margin-bottom:10px"><div class="note" style="margin:0 0 4px">👀 게임에서 이렇게 떠요 (하이는 게임에선 신문배달부 옷을 입어요)</div><canvas id="nzCv" width="960" height="540" style="width:100%;max-width:560px;border-radius:10px;border:2px solid #b8c4d8;image-rendering:pixelated"></canvas><div id="nzWarn" style="font-size:12px;margin-top:4px"></div></div>');
+  const upd = () => { const t = ($("f_title") || {}).value || "", b = ($("f_body") || {}).value || ""; noticePreviewDraw(t, b, d.at || Date.now()); };
+  ["f_title", "f_body"].forEach((k) => { const el = $(k); if (el) { el.oninput = upd; el.onchange = upd; } }); upd();
+}
+function noticePreviewDraw(title, body, at) {
+  const cv = $("nzCv"); if (!cv) return; const g = cv.getContext("2d"); g.setTransform(3, 0, 0, 3, 0, 0); g.imageSmoothingEnabled = false;
+  const txt = (s, x, y, size, col, al) => { g.font = "bold " + Math.max(5, size) + "px sans-serif"; g.fillStyle = col; g.textAlign = al || "left"; g.textBaseline = "middle"; g.fillText(s, x, y); };
+  const W = (s, size) => { g.font = "bold " + Math.max(5, size) + "px sans-serif"; return g.measureText(s).width; };
+  g.fillStyle = "#cfe3f7"; g.fillRect(0, 0, 320, 180); g.fillStyle = "rgba(22,60,124,0.45)"; g.fillRect(0, 0, 320, 180);
+  g.fillStyle = "rgba(0,0,0,0.18)"; g.fillRect(18, 162, 46, 3);
+  const hs = typeof HAI_SPRITES !== "undefined" && (HAI_SPRITES.happy || HAI_SPRITES.basic); let drew = false; if (hs) try { g.drawImage(hs, 8, 99); drew = true; } catch (e) { /* */ } if (!drew) txt("🗞️", 40, 140, 30, "#000", "center");
+  const B = { x: 80, y: 12, w: 228, h: 156 }, O = "#2a2030";
+  g.fillStyle = O; g.beginPath(); g.moveTo(B.x + 1, B.y + B.h - 44); g.lineTo(62, 128); g.lineTo(B.x + 1, B.y + B.h - 30); g.fill(); g.fillRect(B.x + 2, B.y, B.w - 4, B.h); g.fillRect(B.x, B.y + 2, B.w, B.h - 4);
+  g.fillStyle = "#fffdf4"; g.fillRect(B.x + 2, B.y + 1, B.w - 4, B.h - 2); g.fillRect(B.x + 1, B.y + 2, B.w - 2, B.h - 4); g.beginPath(); g.moveTo(B.x + 2, B.y + B.h - 42); g.lineTo(64.5, 128); g.lineTo(B.x + 2, B.y + B.h - 32); g.fill();
+  const dt = new Date(at); txt("📰 하이 소식", B.x + 10, B.y + 11, 6.5, "#c98a1b"); txt(dt.getFullYear() + "." + (dt.getMonth() + 1) + "." + dt.getDate(), B.x + B.w - 10, B.y + 11, 6.5, "#8a7a60", "right");
+  g.fillStyle = "#d8c8a8"; g.fillRect(B.x + 8, B.y + 18, B.w - 16, 1); g.fillRect(B.x + 8, B.y + 20, B.w - 16, 1);
+  const warn = [], tooWide = W(title, 9) > B.w - 14;
+  txt(title || "(제목)", B.x + B.w / 2, B.y + 31, 9, tooWide ? "#d0503a" : "#2a2030", "center"); if (tooWide) warn.push("제목이 길어서 양옆이 잘릴 수 있어요 (지금 " + Math.round(W(title, 9)) + " / " + (B.w - 14) + ")");
+  const all = String(body || "").split("\n").filter((l) => l.trim()), lines = all.slice(0, 9);
+  lines.forEach((l, i) => { const s = "· " + l.trim(), w = W(s, 6.5), over = w > B.w - 18; txt(s, B.x + 12, B.y + 45 + i * 10, 6.5, over ? "#d0503a" : "#4a5a7a"); if (over) warn.push((i + 1) + "번째 줄이 길어서 끝이 잘려요 (" + Math.round(w) + " / " + (B.w - 18) + ")"); });
+  if (all.length > 9) warn.push("내용이 " + all.length + "줄이라 10번째 줄부터는 안 보여요 (최대 9줄): " + all.slice(9).map((l) => "「" + l.trim().slice(0, 12) + "」").join(" "));
+  g.fillStyle = "#ffe8a3"; g.fillRect(248, 147, 52, 14); g.strokeStyle = O; g.lineWidth = 1; g.strokeRect(248.5, 147.5, 51, 13); txt("확인", 274, 154.5, 7, "#2a2030", "center");
+  $("nzWarn").innerHTML = warn.length ? warn.map((w) => '<div style="color:#d0503a">⚠ ' + esc2(w) + "</div>").join("") : '<div style="color:#2f9e6e">✅ 잘리는 줄 없이 다 보여요 (' + lines.length + "/9줄)</div>";
 }
 function newOps() { opsSel = null; fillOps({}, null); renderOpsList(); }
 $("opsNew").onclick = () => (sec === "words" || sec === "attend" || sec === "merchant" || sec === "users" || sec === "kuji" || sec === "feedback" || sec === "photowall") ? null : newOps();
@@ -834,6 +888,12 @@ async function saveSingle() {
   if (sec === "merchant") { coll = "merchantConfig"; d = merchantRead(); }
   else if (sec === "words") { coll = "wordDict"; d = { add: $("w_add").value.trim(), block: $("w_block").value.trim(), updatedAt: Date.now() }; }
   else { coll = "attendConfig"; d = { rewards: Array.from({ length: 7 }, (_, i) => { const o = {}; for (const k of ["coins", "coupon", "seeds", "xp"]) { const v = +$("a_" + i + "_" + k).value || 0; if (v) o[k] = k === "xp" ? Math.round(v * 10) : v; } return o; }), updatedAt: Date.now() }; }
+  if (sec === "merchant") { // 🛡 7-1: 화면에 없는 칸(syncOff 같은 손으로 넣은 원격 끄기)은 지켜요 · 실제 프로젝트에서 세대별 해금을 바꾸면 한 번 더 확인
+    let old = {}; try { const cur = await db.collection(coll).doc("main").get(); if (cur.exists) old = cur.data(); } catch (e) { return om("지금 설정을 못 읽어서 저장하지 않았어요 (다시 눌러 주세요)"); }
+    for (const k in old) if (!(k in d)) d[k] = old[k];
+    const gu = (o) => JSON.stringify(Object.keys(o || {}).sort().map((k) => [k, o[k]]));
+    if (ADM_ENV === "prod" && gu(old.genUnlock) !== gu(d.genUnlock) && !confirm("⚠ 실제 프로젝트예요!\n세대별 해금 숫자를 바꾸면 10분 안에 실제 유저 모두에게 적용돼요.\n(이미 열린 곳은 안 잠겨요)\n\n시험이라면 취소하고 맨 위 「테스트로 바꾸기」에서 해 주세요.\n정말 실제 유저에게 적용할까요?")) return om("취소했어요 (세대별 해금은 그대로)");
+  }
   try { await db.collection(coll).doc("main").set(d); om("저장했어요! 게임에 곧 반영돼요", true); if (sec === "words") openSingle(); } catch (e) { om("저장이 안 됐어요: " + (e.code || e.message)); }
 }
 
@@ -859,7 +919,7 @@ function merchantForm(d) {
     "<label>💰 오늘 찾는 물건 (한 줄에 하나: id 가격 · 비워 두면 매일 자동으로 3개, 평소 값의 3배)</label>" + TA("m_wants", m.wants, 3) +
     "<label>🔄 바꿔요 (한 줄에 하나: 재료id*개수 + 재료id*개수 > 받을 아이템id · 몇 줄이든 · 게임에선 4개씩 넘겨 봐요)</label>" + TA("m_trades", m.trades, 10) +
     "<label>🛍 팔아요 (한 줄에 하나: 아이템id 가격) · 이 중에서 매일 골라서 진열</label>" + TA("m_sells", m.sells, 10) +
-    '<label>하루에 진열할 개수 (최대 4)</label><input type="number" id="m_sellCount" value="' + m.sellCount + '">' + plazaSchedForm(d.plaza || {}) + goalForm(d.goal || {}) + vetForm(d.vet || {});
+    '<label>하루에 진열할 개수 (최대 4)</label><input type="number" id="m_sellCount" value="' + m.sellCount + '">' + plazaSchedForm(d.plaza || {}) + goalForm(d.goal || {}) + vetForm(d.vet || {}) + genUnlockForm(d.genUnlock || {});
   goalShowNow();
 }
 // ----- 🏛 광장 시간표 (같은 문서 merchantConfig/main 의 plaza 에 저장) -----
@@ -896,6 +956,13 @@ async function goalShowNow() {
     $("g_now").innerHTML = d ? "<b>이번 주 (" + goalWeekKey() + "~) " + (GOAL_K[d.kind] || [d.kind])[0] + ": " + (d.total || 0) + " / " + (d.target || "?") + "</b><br>" + top.map((x) => x.nick + " " + x.n).join(" · ") : "이번 주엔 아직 아무도 안 보탰어요";
   } catch (e) { $("g_now").textContent = "진행 상황을 못 불러왔어요: " + (e.code || e.message); }
 }
+// ----- 🌱 세대별 해금 조건 (같은 문서 merchantConfig/main 의 genUnlock) · 게임 js/unlock.js 와 이름을 맞춰요 -----
+const GEN_UNL_ADM = [["ranch", "🐮 목장", 2], ["attic", "🪜 다락방", 2], ["station", "🚂 쑥쑥역 (국내 기차 · 마일리지)", 3], ["travel", "✈️ 세계여행", 4], ["adv", "⚔️ 모험 (매표소 · 전투 · 원정대 · 여행자의 부엌)", 5]];
+function genUnlockForm(v) {
+  return '<h3 style="margin:22px 0 4px">🌱 세대별 해금 (새로 시작한 하이만)</h3><div class="note">몇 대 하이부터 열릴지. 비워 두면 기본값. 기존 유저는 예전 규칙 그대로이고, 이미 열린 곳은 숫자를 올려도 다시 잠기지 않아요. 목장 짓기 · 다락방 열쇠 · 여권 같은 구매 조건은 따로 그대로예요.</div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap">' + GEN_UNL_ADM.map(([id, n, d]) => '<div style="flex:1;min-width:120px"><small>' + n + '</small><input type="number" min="1" max="20" id="gu_' + id + '" placeholder="' + d + '대" value="' + (v[id] || "") + '"></div>').join("") + "</div>";
+}
+function genUnlockRead() { const o = {}; GEN_UNL_ADM.forEach(([id]) => { const n = Math.round(+$("gu_" + id).value); if (n >= 1 && n <= 20) o[id] = n; }); return o; }
 // ----- 👑 고인물 세트 조건 (같은 문서 merchantConfig/main 의 vet) · 게임 js/veteran.js 와 이름을 맞춰요 -----
 const VET_ADM = [
   ["🐟 멸치 그랜드마스터 (멸치 최고 점수)", [["vtFishCap", "선장 모자", 300], ["vtGoggles", "잠수 고글", 350], ["vtScaleCape", "비늘 망토", 400], ["vtGoldNet", "황금 뜰채", 450]]],
@@ -912,7 +979,7 @@ function merchantRead() {
   return { days: [0, 1, 2, 3, 4, 5, 6].filter((i) => $("md_" + i).checked), start: $("m_start").value || "14:00", end: $("m_end").value || "16:30",
     stampGoal: +$("m_goal").value || 10, sellCount: Math.min(4, +$("m_sellCount").value || 3),
     wants: $("m_wants").value.trim(), trades: $("m_trades").value.trim(), sells: $("m_sells").value.trim(), plaza: plazaSchedRead(),
-    goal: { kind: $("g_kind").value, target: +$("g_target").value || 0 }, vet: vetRead(), updatedAt: Date.now() };
+    goal: { kind: $("g_kind").value, target: +$("g_target").value || 0 }, vet: vetRead(), genUnlock: genUnlockRead(), updatedAt: Date.now() };
 }
 
 // ----- 🎟 쿠지 (wordRooms/kuji-box 하나를 모두가 같이 뽑아요) -----
@@ -1154,7 +1221,8 @@ const UPL = { room: "🏠 방", attic: "🪜 다락방", smallroom: "🚪 작은
   travel: "✈️ 세계여행", shop: "🛍 상점", friends: "👥 친구 · 편지", visit: "🏡 친구 집", notes: "📒 수첩 · 도감", album: "📷 앨범", map: "🗺 지도", gen: "🥚 세대",
   minigame: "🎮 놀이 메뉴", anchovy: "🐟 멸치잡기", growrun: "🏃 쑥쑥런", beat: "🥁 쑥쑥비트", stairs: "🪜 쑥쑥계단 · 쑥쑥별", word: "🔤 끝말잇기(하이랑)", petgame: "🐾 펫 놀이", event: "🎄 이벤트 화면", etc: "기타" };
 const USG_MENU = ["notes", "shop", "map", "friends", "album", "minigame", "gen", "etc"]; // 메뉴 · 화면 (장소 판정에서 빼요)
-let usgRows = [], usgDays = 14, usgOpen = null, usgNotes = {};
+let usgRows = [], usgDays = 14, usgOpen = null, usgNotes = {}, usgTestN = 0;
+function admIsTestUser(u) { return /^(🧪|테스트|test)/i.test(String((u && u.nick) || "").trim()); }
 const usgKST = (ms) => { const d = new Date((ms || Date.now()) + (540 + new Date().getTimezoneOffset()) * 60000); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const usgDayList = (n) => { const out = []; for (let i = n - 1; i >= 0; i--) out.push(usgKST(Date.now() - i * 86400000)); return out; };
 const hm = (sec) => { const m = Math.round(sec / 60); return m < 60 ? m + "분" : (Math.round(m / 6) / 10) + "시간"; };
@@ -1162,7 +1230,8 @@ const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0) + "%";
 const esc2 = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 async function openUsage() {
   const box = $("usageMain"); box.innerHTML = '<div class="note">불러오는 중…</div>';
-  try { const s = await db.collection("users").get(); usgRows = s.docs.map((d) => Object.assign({ uid: d.id }, d.data())).filter((u) => u.nick && !u.moved); }
+  try { const s = await db.collection("users").get(); const all = s.docs.map((d) => Object.assign({ uid: d.id }, d.data())).filter((u) => u.nick && !u.moved);
+    usgRows = ADM_ENV === "test" ? all : all.filter((u) => !admIsTestUser(u)); usgTestN = all.length - usgRows.length; } // 테스트 프로젝트에서는 모두 테스트 계정이라 빼지 않아요 (7-2) // 🧪 7-1: 테스트 계정(닉네임이 🧪 · 테스트 · test 로 시작)은 통계에서 빼요
   catch (e) { box.innerHTML = '<div class="note">못 불러왔어요: ' + (e.code || e.message) + "</div>"; return; }
   try { const n = await db.collection("merchantConfig").doc("usageNotes").get(); usgNotes = (n.exists && n.data().notes) || {}; } catch (e) { usgNotes = {}; }
   usgRender();
@@ -1253,7 +1322,7 @@ function usgRender() {
   if (gone.length) tips.push("👋 요즘 안 보이는 친구: <b>" + gone.map(esc2).join(", ") + "</b> → 🎫 쿠폰이나 편지로 불러 볼 때예요");
   if (N && mob / N > 0.6) tips.push("📱 " + pct(mob, N) + "가 폰으로 해요 → 새 기능은 폰 화면 기준으로 먼저 확인하세요" + (pwa < mob ? " · 홈 화면에 추가한 사람은 " + pwa + "명" : ""));
   box.innerHTML =
-    '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:18px">📊 사용량</b><span class="note" style="margin:0">숫자만 모아요 (무엇을 눌렀는지는 안 남겨요) · 게임을 보고 있는 시간만 세요</span>' +
+    '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:18px">📊 사용량</b>' + (usgTestN ? '<span class="note" style="margin:0;color:#2e8b57">🧪 테스트 계정 ' + usgTestN + '명 빼고 셌어요</span>' : '') + '<span class="note" style="margin:0">숫자만 모아요 (무엇을 눌렀는지는 안 남겨요) · 게임을 보고 있는 시간만 세요</span>' +
     '<span style="margin-left:auto">기간 <select id="usgDaysSel" style="width:auto" onchange="usgDays=+this.value;usgRender()">' + [3, 7, 14].map((d) => '<option value="' + d + '"' + (d === usgDays ? " selected" : "") + ">최근 " + d + "일</option>").join("") + '</select> <button class="tab" onclick="openUsage()">↻ 새로고침</button></span></div>' +
     '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">' +
     card("🟢", "오늘 놀러 온 사람", todayN + "명", "기록 있는 " + C.users.length + "명 중") +
@@ -1272,6 +1341,99 @@ function usgRender() {
     sec("👤 사람별 (닉네임을 누르면 한 사람 자세히)", '<div style="overflow:auto"><table style="width:100%;font-size:12px;border-collapse:collapse"><tr style="color:#7a8db3;font-size:11px;text-align:right;border-bottom:2px solid #b8c4d8"><th style="text-align:left">닉네임</th><th>들어온 날</th><th>총 시간</th><th>하루 평균</th><th>하루 켜는 횟수</th><th style="text-align:left">자주 가는 곳</th><th>보유 코인</th><th>에너지 부족</th><th style="text-align:left">기기</th><th style="text-align:left">버전</th></tr>' + people + "</table></div>" +
       '<div class="note" style="margin-top:6px">에너지 부족 = 노는 시간 중 에너지 10 미만이던 비율 · 버전이 빨간색이면 새로고침을 안 한 거예요</div>');
   box.insertAdjacentHTML("beforeend", usgFishHtml(C, sec, card));
+  box.insertAdjacentHTML("beforeend", usgFsHtml(sec));
+  box.insertAdjacentHTML("beforeend", usgAdvHtml(sec));
+  box.insertAdjacentHTML("beforeend", usgGenHtml(sec));
+}
+// 🚂 모험 통계 (게임 adv.js · 하루 기록 d[날짜].adv + 요약 usage.adv · 추가 서버 통신 없음 · t=1 은 테스트 모드 기록)
+const ADV_K = { r: "사냥 판", pc: "연습 판", e: "에너지 사용", w: "끝까지 클리어", pr: "연습 승리", pa: "원정대 성공", fb: "포자 꽃 성공", fw: "포자 꽃 실패", q: "의뢰 받음", qc: "의뢰 코인", wk: "주간 상자", ck: "모험 요리", ce: "요리로 회복한 에너지", eat: "모험 요리 먹음", lu: "도시락 사용", ph: "기념사진", ig: "식재료", fg: "칸 강화", fgc: "강화 코인", nh: "안 맞고 성공", free: "첫 무료 사냥" };
+// ----- 🌱 세대 성장 기간 (6단계) · 게임 js/unlock.js 가 친구 정보 gen.gl = [[세대, 태어난 날, 졸업한 날]…] · gen.born · gen.pol 을 올려요 -----
+function usgGenHtml(sec) {
+  const esc = (t) => String(t == null ? "" : t).replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]));
+  const DAY = 86400000, rows = [], spans = [], byTr = {}, byGen = {};
+  let pg = 0, pl = 0;
+  const genRows = usgRows.filter((u) => !(u.usage && u.usage.beta && u.usage.beta.ever)); // 7-3: 모험 모드(베타 · 정식 플레이)를 한 번이라도 쓴 계정은 '정상 성장' 통계에서 빼요
+  const genOut = usgRows.length - genRows.length;
+  genRows.forEach((u) => {
+    const g = u.gen || {}, no = g.no || 1, h = +u.heightCm || 50, att = +((u.rec && u.rec.attend) || 0);
+    const grow = (no - 1) * 50 + Math.max(0, h - 50); // 지금까지 자란 키 (세대마다 50 → 100cm)
+    const my = (g.gl || []).filter((x) => x && x[1] > 0 && x[2] > x[1]).map((x) => [x[0] || 0, (x[2] - x[1]) / DAY]);
+    my.forEach(([n, d]) => { spans.push(d); (byTr[n] = byTr[n] || []).push(d); });
+    byGen[no] = (byGen[no] || 0) + 1;
+    if (g.pol === "gen") pg++; else if (g.pol === "legacy") pl++;
+    rows.push({ nick: u.nick || u.uid, no, h, att, grow, rate: att > 0 ? grow / att : 0, my, pol: g.pol || "", cur: g.born ? (Date.now() - g.born) / DAY : null });
+  });
+  const med = (a) => { if (!a.length) return 0; const b = a.slice().sort((x, y) => x - y), m = Math.floor(b.length / 2); return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+  const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+  const R = rows.filter((r) => r.att >= 3 && r.grow > 0), rates = R.map((r) => r.rate);
+  const f1 = (x) => Math.round(x * 10) / 10, need = 200; // 1대 50cm → 5대 시작 = 세대 4번 졸업 = 키 200cm
+  const card = (t, big, sub, col) => '<div style="background:#fff;border:2px solid ' + (col || "#b8c4d8") + ';border-radius:12px;padding:10px 14px;min-width:160px;flex:1"><div style="font-size:12px;color:#5a6a8a;font-weight:700">' + t + '</div><div style="font-size:22px;font-weight:800;color:#2a4a80">' + big + '</div><div style="font-size:12px;color:#7a8db3">' + sub + "</div></div>";
+  const flex = (h) => '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">' + h + "</div>";
+  const head = (t) => '<div style="font-weight:800;margin-top:12px">' + t + "</div>";
+  // ① 세대별 유저 수
+  const gens = Object.keys(byGen).map(Number).sort((a, b) => a - b);
+  const genBars = gens.map((n) => card(n + "대 하이", byGen[n] + "명", Math.round((100 * byGen[n]) / Math.max(1, rows.length)) + "%")).join("");
+  // ② 실제 (졸업 기록)
+  const trs = Object.keys(byTr).map(Number).sort((a, b) => a - b);
+  const actual = card("세대 한 번 (전체)", spans.length ? f1(med(spans)) + "일" : "-", spans.length ? "중앙값 · 평균 " + f1(avg(spans)) + "일 · 졸업 " + spans.length + "번" : "6단계 버전부터 쌓여요", "#8ac8a0") +
+    trs.map((n) => card(n + "대 → " + (n + 1) + "대", f1(med(byTr[n])) + "일", "중앙값 · 평균 " + f1(avg(byTr[n])) + "일 · " + byTr[n].length + "명", "#8ac8a0")).join("") +
+    card("5대까지 (실제 기간 × 4)", spans.length ? Math.round(med(spans) * 4) + "일" : "-", spans.length ? "중앙값 기준 · 평균 기준 " + Math.round(avg(spans) * 4) + "일" : "졸업 기록이 쌓이면 보여요", "#8ac8a0");
+  // ③ 예상 (출석 기준 추정)
+  const expect = card("출석 하루에 자라는 키", rates.length ? f1(med(rates)) + "cm" : "-", rates.length ? "중앙값 · 평균 " + f1(avg(rates)) + "cm · " + rates.length + "명 (출석 3일+)" : "출석 3일 넘은 사람이 없어요", "#e0b860") +
+    card("5대까지 (출석일 예상)", med(rates) > 0 ? Math.round(need / med(rates)) + "일" : "-", med(rates) > 0 ? "중앙값 기준 · 평균 기준 " + Math.round(need / Math.max(avg(rates), 0.01)) + "일 · 키 200cm" : "", "#e0b860");
+  const top = flex(card("👨‍👩‍👧 기록 있는 사람", rows.length + "명", "새 정책 " + pg + " · 기존 " + pl + " · 아직 옛 버전 " + (rows.length - pg - pl)) + genBars);
+  const tb = '<div style="overflow:auto;margin-top:10px"><table style="width:100%;font-size:12px;border-collapse:collapse"><tr style="background:#eef3fb"><th>닉네임</th><th>세대</th><th>키</th><th>출석</th><th>자란 키</th><th>하루 cm</th><th>실제 세대 기간(일)</th><th>정책</th></tr>' +
+    rows.sort((a, b) => b.grow - a.grow).map((r) => "<tr style=\"border-bottom:1px solid #eee\"><td>" + esc(r.nick) + "</td><td>" + r.no + "대</td><td>" + f1(r.h) + "</td><td>" + r.att + "</td><td>" + f1(r.grow) + "</td><td>" + (r.att ? f1(r.rate) : "-") + "</td><td>" + (r.my.length ? r.my.map(([n, d]) => n + "대 " + f1(d)).join(" · ") : "-") + (r.cur != null ? " · 지금 " + f1(r.cur) : "") + "</td><td>" + (r.pol === "gen" ? "🌱 새" : r.pol === "legacy" ? "기존" : "-") + "</td></tr>").join("") + "</table></div>";
+  return sec("🌱 세대 성장 기간 · 신규 유저가 5대(모험)까지 걸리는 예상" + (genOut ? " (모험 베타 · 정식 플레이 계정 " + genOut + "명 뺌)" : ""), head("① 세대별 유저 수") + top +
+    head("② 실제 성장 기간 (세대마다 태어난 날 → 졸업한 날 · 6단계 버전부터)") + flex(actual) +
+    head("③ 예상 성장 기간 (출석 기준 추정 · 지금 데이터로 바로)") + flex(expect) +
+    '<div class="note" style="margin-top:8px">실제 = 졸업 기록에서 잰 날짜 (초록). 예상 = 지금까지 자란 키 ÷ 출석 일수로 계산한 추정 (노랑) · 이벤트(키 2배) · 몰아서 키운 날이 섞여요. 평균은 한두 명이 크게 벗어나면 흔들려서 중앙값을 먼저 보세요.</div>' + tb);
+}
+// 🧪 7-2 베타: 모드 · 시험 기능 사용 (시작 코인 · 레벨 바꾸기 · 에너지 · 식재료 · 강화석) — 일반 통계 합계에는 안 들어가요
+function admBetaCell(bt, me) {
+  if (!bt || bt.none) return '<span style="color:#9aa6c0">-</span>';
+  const L = bt.log || {}, x = [];
+  if (L.coins) x.push("🪙" + (L.coins / 1000) + "k"); if (L.lv) x.push("Lv변경 " + L.lv); if (L.en) x.push("⚡" + L.en); if (L.ing) x.push("🍳" + L.ing); if (L.st) x.push("💎" + L.st); if (L.note) x.push("🗝");
+  const C = { normal: "🌱 일반", real: "🎯 정식 플레이", test: "⚔️ 시험" }[bt.cls || (bt.on ? "test" : "normal")] || "-";
+  const now = bt.on ? (bt.play === "real" ? "지금 정식" : "지금 베타") : bt.ever ? "지금 일반" : "";
+  return "<b>" + C + "</b>" + (now && C.indexOf(now.slice(3)) < 0 ? ' <small style="color:#9aa6c0">(' + now + ")</small>" : "") + (x.length ? '<br><span style="color:#7a6a9a">' + x.join(" · ") + "</span>" : "");
+}
+function usgAdvHtml(sec) {
+  const esc = (t) => String(t == null ? "" : t).replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]));
+  const days = usgDayList(usgDays), set = new Set(days), T = {}, byDay = {}, P = [];
+  usgRows.forEach((u) => { const d = (u.usage && u.usage.d) || {}, me = {}; let test = false, any = false;
+    for (const k in d) { if (!set.has(k) || !d[k] || !d[k].adv) continue; any = true; const a = d[k].adv; if (a.t) { test = true; if (ADM_ENV !== "test") continue; } const bd = byDay[k] || (byDay[k] = { u: 0, r: 0, e: 0 }); bd.u++; bd.r += a.r || 0; bd.e += a.e || 0;
+      for (const x in ADV_K) { if (a[x]) { T[x] = (T[x] || 0) + a[x]; me[x] = (me[x] || 0) + a[x]; } } }
+    if (any || (u.usage && u.usage.beta && u.usage.beta.on)) P.push({ nick: u.nick || u.uid, uid: u.uid, test, me, s: (u.usage && u.usage.adv) || {}, bt: (u.usage && u.usage.beta) || null }); });
+  if (!P.length) return sec("🚂 모험 통계", '<div class="note">아직 모험 기록이 없어요. 모험 5단계 이후 버전에서 친구들이 모험을 하면 쌓여요 (🧪 테스트 모드 기록도 같이 보여요).</div>');
+  const pct = (a, b) => (b ? Math.round(100 * (a || 0) / b) + "%" : "-"), n = (v) => (v || 0).toLocaleString();
+  const cards = [["모험한 사람", P.length + "명 (🧪 " + P.filter((p) => p.test).length + ")"], ["사냥 판 · 1인 평균", n(T.r) + " · " + (T.r / P.length).toFixed(1)], ["에너지 사용", n(T.e)], ["끝까지 클리어", pct(T.w, T.r)],
+    ["원정대 성공", n(T.pa)], ["포자 꽃 성공률", pct(T.fb, (T.fb || 0) + (T.fw || 0))], ["의뢰 받음 · 의뢰 코인", n(T.q) + " · 🪙" + n(T.qc)], ["요리 회수율 (회복 ÷ 사용)", pct(T.ce, T.e)],
+    ["모험 요리 · 도시락", n(T.ck) + " · " + n(T.lu)], ["칸 강화 · 강화 코인", n(T.fg) + " · 🪙" + n(T.fgc)], ["기념사진", n(T.ph)], ["주간 상자", n(T.wk)]];
+  const cardHtml = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px">' + cards.map(([k, v]) => '<div style="background:#f6f2ff;border-radius:8px;padding:6px 8px"><div style="font-size:11px;color:#7a6a9a">' + k + '</div><div style="font-weight:700;font-size:15px">' + v + "</div></div>").join("") + "</div>";
+  const dl = days.filter((d) => byDay[d]); const bars = usgBar(dl.map((d) => byDay[d].r), dl.map((d) => +d.slice(8) + "일"), "#9a6ad8", (v) => v + "판");
+  const rows = P.sort((a, b) => (b.me.r || 0) - (a.me.r || 0)).map((p) => { const m = p.me, s = p.s, coin = (m.qc || 0) - (m.fgc || 0);
+    return '<tr style="border-bottom:1px solid #eee"><td style="padding:4px"><b>' + esc(p.nick) + "</b>" + (p.test ? ' <small style="color:#e0457b">🧪</small>' : "") + '</td><td style="font-size:11px">' + admBetaCell(p.bt, p.me) + '</td><td style="text-align:right">' + (s.lv || "-") + '</td><td style="text-align:right">' + n(m.r) + '</td><td style="text-align:right">' + n(m.e) + '</td><td style="text-align:right">' + n(m.pa) + '</td><td style="text-align:right">' + pct(m.fb, (m.fb || 0) + (m.fw || 0)) + '</td><td style="text-align:right">' + n(m.q) + '</td><td style="text-align:right">' + (coin >= 0 ? "+" : "") + n(coin) + '</td><td style="text-align:right">' + pct(m.ce, m.e) + '</td><td style="text-align:right">' + (s.kd || 0) + "/14</td><td style=\"text-align:right\">" + n(m.ph) + "</td></tr>"; }).join("");
+  return sec("🚂 모험 통계 (최근 " + usgDays + "일 · 🧪 = 테스트 모드 기록이 있는 사람 · 테스트 모드 숫자는 합계에서 빠져요)", cardHtml + bars +
+    '<div style="overflow:auto;margin-top:6px"><table style="width:100%;font-size:12px;border-collapse:collapse"><tr style="color:#7a8db3;font-size:11px;text-align:right;border-bottom:2px solid #b8c4d8"><th style="text-align:left">사람</th><th>베타 · 시험 기능</th><th>모험 Lv</th><th>사냥</th><th>에너지</th><th>원정 성공</th><th>꽃 성공</th><th>의뢰</th><th>코인 (의뢰 − 강화)</th><th>요리 회수</th><th>요리 도감</th><th>사진</th></tr>' + rows + "</table></div>" +
+    '<div class="note" style="margin-top:6px">요리 회수율이 70%를 넘으면 모험 요리 에너지를 낮출 신호 · 의뢰 코인은 하루 최대 50 · 🧪 테스트 모드 코인은 진짜로 들어가지 않아요 (기록만)</div>');
+}
+// 🔌 서버 사용량 (게임 js/fsmeter.js · 기존 사용량 기록에 같이 실려 와요 · 추가 서버 통신 없음)
+const FSM_NAME = { users: "유저 프로필 · 저장", "users/*/save": "☁️ 클라우드 저장", "users/*/friends": "친구 목록", "users/*/gifts": "선물", "users/*/flowers": "꽃", "users/*/guestbook": "방명록", "users/*/visits": "방문 기록", "users/*/memos": "메모", "users/*/inbox": "알림함", "users/*/fig": "피규어",
+  plaza: "🏛 광장", shopItems: "🛍 상점 목록 (관리자 아이템)", shopOverrides: "🛍 상점 바꾼 값", titleRules: "운영 · 칭호 규칙", notices: "운영 · 공지", events: "운영 · 이벤트", liarTopics: "운영 · 라이어 주제", wordDict: "운영 · 단어", attendConfig: "운영 · 출석", merchantConfig: "운영 · 상인",
+  ads: "📺 광고", adVideos: "📺 광고 영상 조각", shouts: "📢 확성기", wordRooms: "놀이방 · 쿠지 · 공동 목표", market: "🏪 장터", marketLog: "장터 기록", board: "📋 게시판", photowall: "📸 포토월", trains: "🚂 쑥쑥 열차", parties: "🍽 요리 파티", codes: "친구 코드",
+  advRooms: "⚔️ 원정대 방", "advRooms/*/p": "⚔️ 원정대 참가자", advRoomsTest: "⚔️ 원정대 방 (테스트)", "advRoomsTest/*/p": "⚔️ 원정대 참가자 (테스트)", advClaims: "🎁 원정 보상 기록", advClaimsTest: "🎁 원정 보상 기록 (테스트)", _batch: "(묶음 쓰기 횟수)", _transaction: "(트랜잭션 횟수)" };
+function usgFsHtml(sec) {
+  const days = new Set(usgDayList(usgDays)), T = {}, who = {}; let ud = 0;
+  usgRows.forEach((u) => { const d = (u.usage && u.usage.d) || {}; for (const k in d) { if (!days.has(k) || !d[k] || !d[k].fs) continue; ud++;
+    for (const key in d[k].fs) { const a = d[k].fs[key], t = T[key] || (T[key] = [0, 0, 0, 0, 0]); for (let i = 0; i < 5; i++) t[i] += a[i] || 0; const w = who[key] || (who[key] = {}); w[u.nick || u.uid] = (w[u.nick || u.uid] || 0) + (a[1] || 0); } } });
+  if (!ud) return sec("🔌 서버 사용량 (기능별)", '<div class="note">아직 기록이 없어요. 새 게임 버전(fsmeter.js)이 배포된 뒤 친구들이 게임을 켜면 쌓여요. 1주일 모은 뒤 보는 걸 추천해요.</div>');
+  const keys = Object.keys(T).sort((a, b) => T[b][1] - T[a][1]), R = keys.reduce((s, k) => s + T[k][1], 0), W = keys.reduce((s, k) => s + T[k][2], 0);
+  const rows = keys.map((k) => { const t = T[k], top = Object.entries(who[k] || {}).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, v]) => esc2(n) + " " + v.toLocaleString()).join(" · ");
+    return '<tr style="border-bottom:1px solid #eee"><td style="padding:4px"><b>' + esc2(FSM_NAME[k] || k) + '</b><br><small style="color:#9aa6c0">' + esc2(k) + '</small></td><td style="text-align:right">' + t[0].toLocaleString() + '</td><td style="text-align:right"><b>' + t[1].toLocaleString() + '</b></td><td style="text-align:right">' + Math.round(t[1] / ud).toLocaleString() + '</td><td style="text-align:right">' + (R ? Math.round(100 * t[1] / R) : 0) + '%</td><td style="text-align:right">' + t[2].toLocaleString() + '</td><td style="text-align:right">' + t[3].toLocaleString() + '</td><td style="text-align:right">' + t[4].toLocaleString() + '</td><td style="font-size:11px">' + top + "</td></tr>"; }).join("");
+  return sec("🔌 서버 사용량 (기능별 · 기록된 " + ud + "인·일)", '<div class="note">문서 읽기 합 <b>' + R.toLocaleString() + "</b> · 1인 하루 평균 <b>" + Math.round(R / ud).toLocaleString() + "</b> · 문서 쓰기 합 <b>" + W.toLocaleString() + "</b> · 1인 하루 평균 <b>" + Math.round(W / ud).toLocaleString() + "</b></div>" +
+    '<div style="overflow:auto"><table style="width:100%;font-size:12px;border-collapse:collapse"><tr style="color:#7a8db3;font-size:11px;text-align:right;border-bottom:2px solid #b8c4d8"><th style="text-align:left">기능 (컬렉션)</th><th>API 호출</th><th>문서 읽기</th><th>1인·일 읽기</th><th>읽기 비중</th><th>문서 쓰기</th><th>문서 삭제</th><th>리스너 등록</th><th style="text-align:left">많이 읽은 사람</th></tr>' + rows + "</table></div>" +
+    '<div class="note" style="margin-top:6px">API 호출 = 게임이 서버에 부탁한 횟수 · 문서 읽기/쓰기 = 과금 단위 추정 (조회는 받은 문서 수 · 0개도 1 · 리스너는 서버에서 바뀐 문서 수) · 정확한 청구 금액은 Firebase 콘솔 사용량이 기준이에요 · 관리자 페이지 자체 사용량은 여기 안 들어가요 · 측정 끄기: 운영 설정 merchantConfig/main 에 fsMeterOff: true</div>');
 }
 // 🎣 낚시 칸 (+ 🐾 펫 놀이 판 수) · 게임 20261211 이후 버전부터 쌓여요
 function usgFishHtml(C, sec, card) {
@@ -1482,6 +1644,34 @@ function syncErrBox(rows) {
     '<div style="font-weight:700;color:#d0503a;font-size:15px">⚠ 기록 올리기 실패 ' + L.length + '명 <span style="font-weight:400;font-size:12px;color:#8a6a60">(최근 7일 · 이 사람들은 친구·랭킹에 기록이 멈춰 보여요)</span></div>' +
     L.map((u) => '<div style="font-size:13px;margin-top:5px"><a href="#" onclick="openPerson(\'' + u.uid + '\');return false" style="font-weight:700;color:#2a6ab0">' + esc(u.nick) + "</a> · " + syncErrWhy(u.syncErr) + ' <span style="color:#8a8a9a;font-size:11px">(' + esc(String(u.syncErr).slice(0, 90)) + ")</span></div>").join("") + "</div>";
 }
+// 🥁 쑥쑥비트 최고 기록: 랭킹용으로 「단계 × 1,000,000 + 점수」를 합쳐 둔 값 → 「3단계 · S · 8200점」
+function beatLabelAdm(v, ranks) { v = +v || 0; if (!v) return "-"; if (v < 1000000) return v + "점"; const st = Math.floor(v / 1000000), sc = v % 1000000, rk = ranks && ranks["beat" + st]; return st + "단계 · " + (rk ? rk + " · " : "") + sc.toLocaleString() + "점"; }
+const ADM_SONGS = { s1a: "🛝 동네 놀이터", s1b: "🫧 비눗방울 산책", s1c: "🍦 아이스크림 트럭", s2a: "🏃 운동회", s2b: "🧺 소풍 가는 날", s2c: "🌧️ 빗속의 줄넘기", s3a: "🏆 줄넘기 대회", s3b: "⚡ 쌩쌩이 챔피언", s3c: "🌙 한밤의 줄넘기" };
+const ADM_DOG = { chi: ["🐶 장모 치와와", { blacktan: "블랙탄", partiTri: "파티 3색", partiBrown: "파티 갈색", cream: "크림", choco: "초코탄", red: "레드" }],
+  pom: ["🦊 포메라니안", { pomOrange: "오렌지", pomCream: "크림", pomWhite: "화이트", pomBlacktan: "블랙탄", pomChoco: "초코" }],
+  mlt: ["🤍 말티즈", { mltPup: "퍼피컷", mltLong: "긴 털" }], bcn: ["☁️ 비숑", { bcnTeddy: "곰돌이컷", bcnTeddyCream: "곰돌이 크림", bcnRound: "동글컷" }] };
+const ADM_CAT = { base: ["🐱 기본 고양이", { cheese: "치즈", mackerel: "고등어", black: "까망", white: "하양", calico: "삼색", gray: "러시안블루" }],
+  rag: ["🤍 렉돌", { ragSeal: "실 포인트", ragBlue: "블루 포인트" }], per: ["☁️ 페르시안", { perWhite: "하양", perCream: "크림", perSilver: "실버" }] };
+const ADM_TREE = { c: { green: "초록", snow: "눈 덮인", pink: "핑크", white: "하양", mint: "민트", gold: "금빛" }, top: { starG: "금빛 별", starS: "은빛 별", bowT: "빨간 리본", bowPT: "분홍 리본", bearT: "곰돌이", bearBT: "갈색 곰", heartT: "하트", snowT: "눈꽃" },
+  li: { warm: "노란", rainbow: "알록달록", pink: "핑크", blue: "파란", white: "하얀", xmas: "빨강·초록" }, ga: { gold: "금빛", silver: "은빛", red: "빨간 리본", pearl: "핑크 진주", candy: "사탕 줄무늬" } };
+function breedOf(map, coat, def) { for (const k in map) if (map[k][1][coat]) return map[k][0] + " · " + map[k][1][coat]; return map[def][0] + (coat ? " · " + coat : ""); }
+function petRoomHtml(u) { // 🐾 펫 견종 · 품종 / 🎄 꾸미기 트리 / 🧸 피규어 / 🥁 노래별 기록
+  const R = u.room || {}, b = u.best || {}, r = u.rec || {}, placed = (id) => Object.keys(R).some((k) => R[k] === id), esc = esc2, out = [];
+  const pets = [];
+  if (placed("chihuahua") || R.dogCoat) pets.push(breedOf(ADM_DOG, R.dogCoat || "blacktan", "chi"));
+  if (placed("cat") || R.catCoat) pets.push(breedOf(ADM_CAT, R.catCoat || "cheese", "base"));
+  const pb = b.pet || {}; const pbest = [["🐶", pb.dog], ["🐱", pb.cat], ["🐹", pb.ham], ["🦜", pb.parrot]].filter((x) => x[1]).map((x) => x[0] + " " + x[1]).join(" · ");
+  out.push('<div style="font-size:13px;line-height:1.8"><b>🐾 펫</b> ' + (pets.length ? pets.map(esc).join(" / ") : '<span style="color:#8a8a9a">방에 강아지 · 고양이 없음</span>') + (pbest ? ' <span style="color:#7a8db3;font-size:12px">· 펫 놀이 최고 ' + pbest + "</span>" : "") + "</div>");
+  const T = R.tree, tp = placed("xmasTreeSnow");
+  if (T || tp) {
+    const d = (T && T.d) || [], ph = d.filter((x) => String(x[0]).startsWith("ph:")).length, st = d.filter((x) => String(x[0]).startsWith("st:")).length;
+    out.push('<div style="font-size:13px;line-height:1.8"><b>🎄 꾸미기 트리</b> ' + (tp ? "" : '<span style="color:#8a8a9a">(방에 안 놓음)</span> ') + (T ? (ADM_TREE.c[T.c] || "초록") + " 트리 · 장식 " + d.length + "개" + (st ? " (스티커 " + st + ")" : "") + (ph ? " · 📷 사진 " + ph + "장" : "") + (T.top ? " · 꼭대기 " + (ADM_TREE.top[T.top] || T.top) : "") + (T.li ? " · " + (ADM_TREE.li[T.li] || T.li) + " 전구" : "") + (T.ga ? " · " + (ADM_TREE.ga[T.ga] || T.ga) + " 줄" : "") : "아직 안 꾸밈") + "</div>");
+  }
+  out.push('<div style="font-size:13px;line-height:1.8"><b>🧸 피규어</b> ' + (r.figures || 0) + ' / 32종 <span style="color:#7a8db3;font-size:12px">(1탄 20 + 2탄 12 · 캡슐 ' + (r.gacha || 0) + "번)</span></div>");
+  const bs = b.beatSongs || {}, ks = Object.keys(ADM_SONGS).filter((k) => bs[k]);
+  out.push('<div style="font-size:13px;line-height:1.8"><b>🥁 쑥쑥비트 노래별</b> ' + (ks.length ? ks.map((k) => '<span class="chip">' + ADM_SONGS[k] + " <b>" + (bs[k][1] ? bs[k][1] + " · " : "") + (+bs[k][0]).toLocaleString() + "</b></span>").join("") : '<span style="color:#8a8a9a">기록 없음 (새 버전을 켜면 올라와요)</span>') + "</div>");
+  return '<div class="pc" style="margin-top:10px"><div class="t" style="font-size:13px;margin-bottom:6px">🐾 펫 · 🎄 트리 · 🧸 피규어 · 🥁 노래</div>' + out.join("") + "</div>";
+}
 function personRender(u) {
   const r = u.rec || {}, b = u.best || {}, U = u.usage || null, now = Date.now(), N = (v) => (+v || 0).toLocaleString();
   const lastAt = Math.max(u.seenAt || 0, u.updatedAt || 0), live = (u.seenAt || 0) > now - 5 * 60000;
@@ -1508,7 +1698,7 @@ function personRender(u) {
   if (!U) tips.push("아직 새 버전 사용량 기록이 없어요 (새 버전으로 게임을 켜면 쌓여요)");
   // 게임 기록 표
   const G = [
-    ["🐟 멸치잡기", r.play_anchovy, r.anchovyBest + "점"], ["🏃 쑥쑥런", r.play_growrun, r.growrunBest + "점"], ["🥁 쑥쑥비트", r.play_beat, b.beat ? (b.beat.score || b.beat) + "" : "-"],
+    ["🐟 멸치잡기", r.play_anchovy, r.anchovyBest + "점"], ["🏃 쑥쑥런", r.play_growrun, r.growrunBest + "점"], ["🥁 쑥쑥비트", r.play_beat, beatLabelAdm(b.beat, b.beatRanks)],
     ["🪜 쑥쑥계단", r.play_stairs, (r.stairsBest || 0) + "점 · " + (r.stairsSteps || 0) + "칸"], ["🌍 쑥쑥별 속", null, (r.coreBest || 0) + " 깊이" + (r.coreFound ? " · 🏡 고향 마을 가 봄" : "")],
     ["🔤 끝말잇기 (하이랑)", r.play_word, "최고 " + (r.wordChain || 0) + "단어 · 이김 " + ((r.wordWin1 || 0) + (r.wordWin2 || 0) + (r.wordWin3 || 0)) + "번"], ["🧩 가운데 잇기", null, "최고 " + (r.midChain || 0) + "단어 · 이김 " + ((r.midWin1 || 0) + (r.midWin2 || 0) + (r.midWin3 || 0)) + "번"],
     ["🎲 놀이방", r.playroomGames, "끝말 1등 " + (r.woWins || 0) + " · 라이어 " + (r.liarWins || 0) + " · 마피아 " + (r.mafiaWins || 0)], ["🎶 합창단", r.play_choir, "-"],
@@ -1547,6 +1737,7 @@ function personRender(u) {
     "</div>" +
     '<div class="pgrid">' + box("🗺 자주 가는 곳 (최근 14일)", placeHtml, 1.3) + box("⏰ 노는 시간대", usgBar(hr, hr.map((_, i) => (i % 3 ? "" : i)), "#b9a0f0", hm), 1) + "</div>" +
     '<div class="pgrid">' + box("🎮 게임 기록 (판 수 · 최고)", '<table style="width:100%;font-size:13px;border-collapse:collapse">' + gameRows + "</table>", 1) + box("🏡 생활 기록", life, 1.2) + "</div>" +
+    petRoomHtml(u) +
     '<div class="note" style="margin-top:10px">숫자는 친구가 게임을 켜 둘 때 1~3분마다 올라와요 · 흐린 칸은 아직 0이에요 · Esc나 바깥을 누르면 닫혀요</div>';
 }
 </script>
