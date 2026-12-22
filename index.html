@@ -221,7 +221,7 @@ function say(t, ok) { $("msg").textContent = t; $("msg").style.color = ok ? "#2f
     await loadScript(fb + "firebase-firestore-compat.js");
     for (const f of ["sprites.js", "item-art.js", "items.js", "room-art.js", "data/liar.js", "quests-data.js"]) await loadScript(GAME_URL + "js/" + f);
     // 선물 · 상인 · 발굴 옷 · ✈️ 여행 기념품 · ⛸ 스케이트 세트도 보이게 (못 받아도 괜찮아요)
-    for (const f of ["nail-art.js", "gen2.js", "gameseeds.js", "faideco.js", "yard.js", "merchant.js", "merchant-items.js", "merchant-req.js", "kuji.js", "travel-art.js", "xmas.js", "xmas2.js", "veteran.js", "bond.js", "nagne.js", "skate.js", "outfits.js", "furniture.js", "sets2.js", "season3.js", "admin-extra.js", "evgift.js"]) { try { await loadScript(GAME_URL + "js/" + f); } catch (e) { /* 괜찮아요 */ } }
+    for (const f of ["nail-art.js", "gen2.js", "gameseeds.js", "faideco.js", "yard.js", "merchant.js", "merchant-items.js", "merchant-req.js", "kuji.js", "travel-art.js", "xmas.js", "xmas2.js", "veteran.js", "bond.js", "nagne.js", "skate.js", "outfits.js", "furniture.js", "sets2.js", "season3.js", "admin-extra.js", "evgift.js", "kuji11.js"]) { try { await loadScript(GAME_URL + "js/" + f); } catch (e) { /* 괜찮아요 */ } }
   } catch (e) { $("empty").textContent = "필요한 파일을 못 받았어요: " + e.message; return; }
   admEnvBar();
   if (!firebaseConfig || (ADM_ENV === "test" && firebaseConfig.projectId === "haifi-room")) { $("empty").textContent = ADM_ENV === "test" ? "🧪 테스트 프로젝트 설정(ADMIN_TEST_FIREBASE)이 비어 있거나 실제 프로젝트예요. 관리자 파일 위쪽에 테스트 설정을 붙여 넣어 주세요." : "설정 오류"; return; }
@@ -1024,7 +1024,7 @@ async function openKuji() {
     (hist.slice().reverse().map((h) => '<div style="font-size:12px;margin-top:6px"><b>' + h.no + "탄 · " + h.theme + "</b><br><span style=\"color:#5a6a8a\">" + kujiMD(h.openedAt) + " ~ " + (h.soldAt ? kujiMD(h.soldAt) + " 매진" : h.drawn + "/" + h.total + "장에서 끝") +
       (h.lastBy ? " · 🏆 " + h.lastBy : "") + ((h.top || []).length ? "<br>" + h.top.map((t) => t.g + "상 " + t.nick).join(" · ") : "") + '</span> <a href="#" class="khFix" data-k="' + hk(h) + '" style="font-size:11px;color:#2a6ab0">✏️ 번호</a> <a href="#" class="khDel" data-k="' + hk(h) + '" style="font-size:11px;color:#c05050">🗑</a></div>').join("") || '<div class="note">아직 없어요</div>') + "</div>";
   const serKeys = Object.keys(KUJI_SER), nextSer = b ? serKeys[(serKeys.indexOf(b.series || "fai") + 1) % serKeys.length] : "fai"; // 지금 다음 버전을 골라 둬요
-  $("opsForm").innerHTML = (b ? '<table style="width:100%;font-size:13px;border-collapse:collapse">' + Object.keys(ADM_KUJI_N).map((g) => "<tr style=\"border-bottom:1px solid #eee\"><td><b>" + g + "상</b></td><td>" + S.nm[g] + "</td><td style=\"text-align:right\">" + ((b.left || {})[g] || 0) + " / " + ADM_KUJI_N[g] + "</td></tr>").join("") + "</table>" +
+  $("opsForm").innerHTML = (b ? '<table style="width:100%;font-size:13px;border-collapse:collapse">' + Object.keys((S && S.N) || ADM_KUJI_N).map((g) => "<tr style=\"border-bottom:1px solid #eee\"><td><b>" + g + "상</b></td><td>" + S.nm[g] + "</td><td style=\"text-align:right\">" + ((b.left || {})[g] || 0) + " / " + ((S && S.N) || ADM_KUJI_N)[g] + "</td></tr>").join("") + "</table>" +
     '<label>최근 뽑은 사람</label><div class="note">' + ((b.log || []).slice().reverse().map((l) => l.nick + " · " + (l.last ? "🏆 라스트원" : l.g + "상") + " · " + new Date(l.at).toLocaleString()).join("<br>") || "없어요") + "</div>" : "") +
     '<h3 style="margin:22px 0 4px">🎟 새 상자 열기</h3><label>어떤 버전으로 열까요?</label><select id="kujiSer">' +
     Object.keys(KUJI_SER).map((k) => '<option value="' + k + '"' + (k === nextSer ? " selected" : "") + ">" + KUJI_SER[k].theme + " (A " + KUJI_SER[k].nm.A + " · 라스트원 " + KUJI_SER[k].last + ")</option>").join("") + "</select>" +
@@ -1060,7 +1060,7 @@ async function openKuji() {
     if (!user) return om("구글로 로그인해 주세요");
     if (b && left > 0 && !confirm("아직 " + left + "장 남았어요. 그래도 새 상자를 열까요?")) return;
     const ser = $("kujiSer").value, T = KUJI_SER[ser], no = Math.max(1, +$("kujiNo").value || nextNo);
-    const nb = { kind: "kuji", host: user.uid, no, series: ser, theme: T.theme, left: Object.assign({}, ADM_KUJI_N), total: 50, drawn: 0, lastBy: null, log: [], top: [],
+    const nb = { kind: "kuji", host: user.uid, no, series: ser, theme: T.theme, left: Object.assign({}, T.N || ADM_KUJI_N), total: T.total || 50, mid: T.mid || 0, drawn: 0, lastBy: null, log: [], top: [],
       history: b ? hist.concat([kujiSummary(b)]).slice(-30) : hist.slice(-30),
       news: { text: "🎟 쿠지 " + no + "탄 「" + T.theme + "」 상자가 열렸어요! 광장으로 고고!", at: Date.now() }, openedAt: Date.now() };
     try { if (b) await kujiHistSave(saved.concat(hist, [kujiSummary(b)])); await db.collection("wordRooms").doc("kuji-box").set(nb); om("새 상자를 열었어요! 🎉", true); openKuji(); } catch (e) { om("안 됐어요: " + (e.code || e.message)); }
